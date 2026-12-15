@@ -14,6 +14,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeChrome speaks just enough DevTools: /json/version, then a WebSocket that answers the
@@ -128,6 +129,14 @@ func TestScreenshot(t *testing.T) {
 	if b := do(h, "GET", "/events/website/", "", nil).Body.String(); !strings.Contains(b, "/s/nyx/shot.jpg?v=") || !strings.Contains(b, "▶ live") {
 		t.Fatal("the card should show the screenshot, and a live peek for a framable site")
 	}
+
+	// a live site with no picture gets one at the next round, even if it was checked just now
+	a.db.db.Exec(`UPDATE sites SET shot = NULL`)
+	a.checkAll(t.Context(), time.Hour)
+	if len(a.shots) != 1 {
+		t.Fatalf("queued %d screenshots, want 1", len(a.shots))
+	}
+	<-a.shots
 
 	// a new address drops the old picture; removing the site deletes it
 	send(h, "nyx", "https://nyx.example.com/other/", "nyx/site", "own")

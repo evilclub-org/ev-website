@@ -43,6 +43,9 @@ func (a *app) checkAll(ctx context.Context, every time.Duration) {
 	}
 	for _, s := range list {
 		if a.db.now().Sub(s.Checked) < every {
+			if s.State == "live" && s.Shot.IsZero() {
+				a.queueShot(s.Handle, s.URL) // up, but no picture yet (just started, or new)
+			}
 			continue
 		}
 		c := a.checkLive(ctx, s.URL)
