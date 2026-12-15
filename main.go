@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/evilclub-org/kit/evil"
@@ -35,6 +36,14 @@ type app struct {
 	web   *http.Client
 	zip   []byte        // the starter as evil-website.zip
 	wake  chan struct{} // a new pick: upkeep sends it now instead of in ten minutes
+	dir   string        // DATA_DIR: website.db, shots/
+
+	// Screenshots come from a headless Chromium at shotURL ("" = none, the gallery shows the
+	// address instead), browsing through our proxy on proxyAddr. shots queues who's next.
+	shotURL   string
+	proxyAddr string
+	shots     chan [2]string // handle, url
+	shotMu    sync.Mutex
 
 	// Members' sites and GitHub are on the internet; out only dials public addresses (tests
 	// swap it). gh is GitHub's API, token optional (60 lookups an hour without one).
@@ -52,6 +61,16 @@ func main() {
 		log.Fatal(err)
 	}
 	go a.upkeep()
+	if a.shotURL != "" {
+		go a.shooter()
+		go func() {
+			log.Printf("proxy for screenshots on %s", a.proxyAddr)
+			srv := &http.Server{Addr: a.proxyAddr, Handler: proxy(), ReadHeaderTimeout: 10 * time.Second}
+			log.Fatal(srv.ListenAndServe())
+		}()
+	} else {
+		log.Print("SHOT_URL is not set: no screenshots, the gallery shows addresses instead")
+	}
 	evil.Run(a.routes())
 }
 
@@ -64,16 +83,20 @@ func newApp(dir string) (*app, error) {
 		return nil, err
 	}
 	a := &app{
-		db:      db,
-		base:    evil.Base(),
-		site:    strings.TrimSuffix(evil.Env("SITE_HOOK", "http://site:8080"), "/"),
-		key:     evil.Env("EVENT_KEY", ""),
-		demo:    evil.Env("DEMO", "") == "1",
-		web:     &http.Client{Timeout: 20 * time.Second},
-		out:     outside,
-		gh:      strings.TrimSuffix(evil.Env("GITHUB_API", "https://api.github.com"), "/"),
-		ghToken: evil.Env("GITHUB_TOKEN", ""),
-		wake:    make(chan struct{}, 1),
+		db:        db,
+		base:      evil.Base(),
+		site:      strings.TrimSuffix(evil.Env("SITE_HOOK", "http://site:8080"), "/"),
+		key:       evil.Env("EVENT_KEY", ""),
+		demo:      evil.Env("DEMO", "") == "1",
+		web:       &http.Client{Timeout: 20 * time.Second},
+		out:       outside,
+		gh:        strings.TrimSuffix(evil.Env("GITHUB_API", "https://api.github.com"), "/"),
+		ghToken:   evil.Env("GITHUB_TOKEN", ""),
+		wake:      make(chan struct{}, 1),
+		dir:       dir,
+		shotURL:   strings.TrimSuffix(evil.Env("SHOT_URL", ""), "/"),
+		proxyAddr: evil.Env("PROXY_ADDR", ":8081"),
+		shots:     make(chan [2]string, 64),
 	}
 	if a.base == "" {
 		a.base = "/events/website"
@@ -107,6 +130,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET "+b+"/submit", a.submitForm)
 	mux.HandleFunc("POST "+b+"/submit", a.submit)
 	mux.HandleFunc("GET "+b+"/s/{handle}", a.sitePage)
+	mux.HandleFunc("GET "+b+"/s/{handle}/shot.jpg", a.shot)
 	mux.HandleFunc("POST "+b+"/s/{handle}/check", a.recheck)
 	mux.HandleFunc("POST "+b+"/s/{handle}/hide", a.hide(true))
 	mux.HandleFunc("POST "+b+"/s/{handle}/show", a.hide(false))

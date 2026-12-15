@@ -2,10 +2,13 @@ package main
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -222,12 +225,11 @@ func TestLifecycle(t *testing.T) {
 	h := a.routes()
 	ctx := context.Background()
 
-	// sent before it links back: kept, owner sees why, nobody else sees it
-	wd.setPage("/", `<title>Nyx</title><p>hello</p>`)
+	// sent before it's up: kept, owner sees why, nobody else sees it
 	if w := send(h, "nyx", "https://nyx.example.com/", "nyx/site", "own"); w.Code != 303 {
 		t.Fatalf("send: %d %s", w.Code, w.Body.String())
 	}
-	if w := do(h, "GET", "/events/website/s/nyx?done=sent", "nyx", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "link to evilclub.org yet") {
+	if w := do(h, "GET", "/events/website/s/nyx?done=sent", "nyx", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "404 Not Found") {
 		t.Fatalf("owner's page: %d", w.Code)
 	}
 	if w := do(h, "GET", "/events/website/s/nyx", "bo", nil); w.Code != 404 {
@@ -237,8 +239,9 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal("not shipped, but on portfolios")
 	}
 
-	// fixed: the hourly check ships it, with the repo's description as a fallback
-	wd.setPage("/", `<title>Nyx</title><a href="https://evilclub.org">evil club</a>`)
+	// up, no link to evilclub.org: the hourly check ships it anyway, with the repo's
+	// description as a fallback, and only its owner hears about the link
+	wd.setPage("/", `<title>Nyx</title><p>hello</p>`)
 	a.checkAll(ctx, time.Hour) // checked just now: skipped
 	if s, _ := a.db.site("nyx"); s.IsShipped() {
 		t.Fatal("checked again too soon")
@@ -248,6 +251,15 @@ func TestLifecycle(t *testing.T) {
 	s, _ := a.db.site("nyx")
 	if !s.IsShipped() || s.State != "live" || s.Blurb() != "the repo says hi" {
 		t.Fatalf("after the fix: %+v", s)
+	}
+	if s.Linked || !s.Framable {
+		t.Fatalf("linked %v, framable %v", s.Linked, s.Framable)
+	}
+	if b := do(h, "GET", "/events/website/s/nyx", "nyx", nil).Body.String(); !strings.Contains(b, "No link to evilclub.org") {
+		t.Fatal("the owner should see the missing link, small")
+	}
+	if b := do(h, "GET", "/events/website/s/nyx", "bo", nil).Body.String(); strings.Contains(b, "No link to evilclub.org") {
+		t.Fatal("others shouldn't be told about the link")
 	}
 	shipped := s.Shipped
 	list := entries(t, h)
@@ -293,9 +305,8 @@ func TestLifecycle(t *testing.T) {
 	}
 
 	// a new address starts over
-	wd.setPage("/new/", `<title>new</title>`)
 	send(h, "nyx", "https://nyx.example.com/new/", "nyx/site", "own")
-	if s, _ = a.db.site("nyx"); s.IsShipped() || s.State != "nolink" {
+	if s, _ = a.db.site("nyx"); s.IsShipped() || s.State != "down" {
 		t.Fatalf("new address: %+v", s)
 	}
 }
@@ -431,5 +442,84 @@ func TestDemo(t *testing.T) {
 	}
 	if w := do(h, "GET", "/events/website/demo-login?next=/events/website/submit", "", nil); w.Code != 200 {
 		t.Fatalf("demo login page: %d", w.Code)
+	}
+}
+
+func TestFramable(t *testing.T) {
+	for hdr, want := range map[string]bool{
+		"":                            true,
+		"X-Frame-Options: DENY":       false,
+		"X-Frame-Options: SAMEORIGIN": false,
+		"Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'": false,
+		"Content-Security-Policy: frame-ancestors 'self'":                  false,
+		"Content-Security-Policy: frame-ancestors https:":                  true,
+		"Content-Security-Policy: default-src 'self'":                      true,
+	} {
+		h := http.Header{}
+		if k, v, ok := strings.Cut(hdr, ": "); ok {
+			h.Set(k, v)
+		}
+		if got := framable(h); got != want {
+			t.Errorf("%q: framable %v, want %v", hdr, got, want)
+		}
+	}
+}
+
+// A database from before the link became optional: its up-but-unlinked site ships.
+func TestMigrate(t *testing.T) {
+	path := t.TempDir() + "/website.db"
+	old, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`CREATE TABLE sites (handle TEXT PRIMARY KEY COLLATE NOCASE, url TEXT NOT NULL, repo TEXT NOT NULL, host TEXT NOT NULL,
+			note TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', about TEXT NOT NULL DEFAULT '', state TEXT NOT NULL,
+			problem TEXT NOT NULL DEFAULT '', since INTEGER NOT NULL, checked INTEGER NOT NULL, shipped INTEGER,
+			hidden TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)`,
+		`INSERT INTO sites (handle, url, repo, host, state, problem, since, checked, at) VALUES
+			('nyx', 'https://nyx.example.com/', 'nyx/site', 'own', 'nolink', 'no link', 5, 7, 5)`,
+		`INSERT INTO sites (handle, url, repo, host, state, since, checked, shipped, at) VALUES
+			('bo', 'https://bo.example.com/', 'bo/site', 'own', 'live', 5, 7, 6, 5)`,
+	} {
+		if _, err := old.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old.Close()
+	db, err := openStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.db.Close()
+	nyx, _ := db.site("nyx")
+	bo, _ := db.site("bo")
+	if nyx.State != "live" || nyx.Problem != "" || nyx.Shipped.Unix() != 7 || nyx.Linked || !bo.Linked || bo.Shipped.Unix() != 6 {
+		t.Fatalf("after migrating: %+v / %+v", nyx, bo)
+	}
+	if _, err := openStore(path); err != nil { // and again: nothing to do
+		t.Fatal(err)
+	}
+}
+
+// The proxy Chrome browses through: nothing on loopback or the LAN, ports 80/443 only.
+func TestProxyRefusesPrivate(t *testing.T) {
+	srv := httptest.NewServer(proxy())
+	defer srv.Close()
+	for _, target := range []string{"127.0.0.1:443", "localhost:443", "10.0.0.1:443", "example.com:22"} {
+		c, err := net.Dial("tcp", srv.Listener.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(c, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", target, target)
+		res, err := http.ReadResponse(bufio.NewReader(c), nil)
+		c.Close()
+		if err != nil || res.StatusCode == 200 {
+			t.Errorf("CONNECT %s: %v %v", target, err, res)
+		}
+	}
+	res, err := http.Get(srv.URL + "/")
+	if err == nil && res.StatusCode == 200 {
+		t.Error("a plain request without a target went through")
 	}
 }

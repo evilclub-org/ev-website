@@ -1,5 +1,5 @@
-// website: click-to-peek previews, scaled to fit. Site text is never put in with innerHTML:
-// the server renders it escaped, and this file only makes elements and sets attributes.
+// website: live peeks for sites that allow being framed, scaled to fit. Site text is never put
+// in with innerHTML: the server renders it escaped, and this file only makes elements.
 (() => {
   'use strict';
   const W = 1280;
@@ -13,8 +13,7 @@
     f.setAttribute('sandbox', 'allow-scripts'); // no same-origin, no top navigation, no forms
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.setAttribute('allow', '');
-    f.setAttribute('loading', 'lazy');
-    f.setAttribute('title', 'preview: ' + (box.dataset.title || 'site'));
+    f.setAttribute('title', 'live: ' + (box.dataset.title || 'site'));
     f.width = String(W);
     f.height = '800';
     f.src = src;
@@ -22,23 +21,17 @@
     stop.type = 'button';
     stop.className = 'k-btn peek-stop';
     stop.textContent = 'stop';
-    // A site that refuses to be framed shows nothing, and the page can't tell: say so.
-    const hint = document.createElement('a');
-    hint.className = 'peek-hint';
-    hint.href = src;
-    hint.target = '_blank';
-    hint.rel = 'noopener';
-    hint.textContent = 'blank? it doesn\'t allow previews: open it ↗';
-    stop.addEventListener('click', () => { f.remove(); stop.remove(); hint.remove(); box.classList.remove('is-running'); });
-    box.append(f, stop, hint);
+    stop.addEventListener('click', () => { f.remove(); stop.remove(); box.classList.remove('is-running'); });
+    box.append(f, stop);
     box.classList.add('is-running');
     fit(box);
   }
 
   document.querySelectorAll('.peek').forEach((box) => {
+    const btn = box.querySelector('.peek-go');
+    if (!btn) return;
     fit(box);
     if (ro) ro.observe(box);
-    const btn = box.querySelector('.peek-go');
-    if (btn) btn.addEventListener('click', () => peek(box));
+    btn.addEventListener('click', () => peek(box));
   });
 })();

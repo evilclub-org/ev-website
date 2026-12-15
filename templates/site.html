@@ -2,23 +2,14 @@
 {{with .Data}}{{with .S}}
 <p class="k-prompt">cat s/{{.Handle}}</p>
 <h1>{{.Name}}</h1>
-<p class="k-dim">by <a href="/members/{{.Handle}}">@{{.Handle}}</a> · on {{.HostName}}{{if .IsShipped}} · shipped {{date .Shipped}}{{end}}</p>
+<p class="k-dim">by <a href="/members/{{.Handle}}">@{{.Handle}}</a> · on {{.HostName}}{{if .IsShipped}} · shipped {{date .Shipped}}{{end}}{{if ne .State "live"}} · {{template "state" .}}{{end}}</p>
 {{with .Picks}}<p class="picks">{{range .}}{{chip "open" .Title}} {{end}}</p>{{end}}
 
-{{with $.Data.Done}}<p class="k-note" role="status">{{if eq . "sent"}}Saved.{{if $.Data.S.IsShipped}} It's in the gallery.{{else}} It isn't live yet: see below. It's checked again every hour, or press check again once you've fixed it.{{end}}{{else if eq . "checked"}}Checked just now.{{else if eq . "hidden"}}Hidden: only you{{if not $.Data.Me.IsAdmin}} and admins{{end}} can see it now, and it's off portfolios.{{else if eq . "shown"}}Back in the gallery.{{else if eq . "picked"}}Picked. {{if $.Data.NoKey}}EVENT_KEY isn't set here, so site won't get it until it is.{{else}}site gets it in a moment; confirm it in admin → awards.{{end}}{{else if eq . "unpicked"}}Pick removed here.{{end}}</p>{{end}}
+{{with $.Data.Done}}<p class="k-note" role="status">{{if eq . "sent"}}Saved.{{if $.Data.S.IsShipped}} It's in the gallery; its screenshot arrives in a minute.{{else}} It isn't answering yet: see the bottom of this page. It's checked again every hour.{{end}}{{else if eq . "checked"}}Checked just now.{{else if eq . "hidden"}}Hidden: only you{{if not $.Data.Me.IsAdmin}} and admins{{end}} can see it now, and it's off portfolios.{{else if eq . "shown"}}Back in the gallery.{{else if eq . "picked"}}Picked. {{if $.Data.NoKey}}EVENT_KEY isn't set here, so site won't get it until it is.{{else}}site gets it in a moment; confirm it in admin → awards.{{end}}{{else if eq . "unpicked"}}Pick removed here.{{end}}</p>{{end}}
 {{if .Hidden}}<p class="k-note">Hidden from the gallery{{if eq .Hidden "admin"}} by an admin{{end}}.</p>{{end}}
 
-<div class="k-panel status">
-  <p><b>{{template "state" .}}</b> <span class="k-dim k-small">· checked {{ago .Checked}}{{if ne .State "live"}} · like this since {{ago .Since}}{{end}}</span></p>
-  {{if and .Problem (or $.Data.Mine $.Data.Me.IsAdmin)}}<p>{{.Problem}}</p>{{end}}
-  {{if or $.Data.Mine $.Data.Me.IsAdmin}}
-  <form method="post" action="{{href "/s/"}}{{.Handle}}/check"><button class="k-btn"{{if not $.Data.CanRecheck}} disabled title="just checked; try again in half a minute"{{end}}>check again</button></form>
-  {{end}}
-</div>
-
 {{with .Blurb}}<p class="about">{{.}}</p>{{end}}
-<div class="peek-big">{{template "peek" .}}</div>
-<p class="k-dim k-small">Some sites don't allow being shown inside another page; open them instead.</p>
+<div class="peek-big">{{template "shot" .}}</div>
 <div class="k-actions">
   <a class="k-cmd k-primary" href="{{.URL}}" target="_blank" rel="noopener">open {{.Domain}}</a>
   <a class="k-cmd" href="{{.RepoURL}}" target="_blank" rel="noopener noreferrer">open repo</a>
@@ -33,16 +24,16 @@
 </ul>
 {{end}}
 <div class="k-actions">
-  <a class="k-cmd" href="{{href "/submit"}}">change it</a>
-  {{if .Hidden}}{{if or $.Data.Me.IsAdmin (eq .Hidden "owner")}}<form method="post" action="{{href "/s/"}}{{.Handle}}/show"><button class="k-btn">show-in-gallery</button></form>{{end}}
-  {{else if .IsShipped}}<form method="post" action="{{href "/s/"}}{{.Handle}}/hide"><button class="k-btn">hide-from-gallery</button></form>{{end}}
+  <a class="k-btn" href="{{href "/submit"}}">change it</a>
+  {{if .Hidden}}{{if or $.Data.Me.IsAdmin (eq .Hidden "owner")}}<form method="post" action="{{href "/s/"}}{{.Handle}}/show"><button class="k-btn">show in gallery</button></form>{{end}}
+  {{else if .IsShipped}}<form method="post" action="{{href "/s/"}}{{.Handle}}/hide"><button class="k-btn">hide from gallery</button></form>{{end}}
   <form method="post" action="{{href "/s/"}}{{.Handle}}/remove"><button class="k-btn" data-confirm="press again to remove it from the event">remove</button></form>
 </div>
 {{else if $.Data.Me.IsAdmin}}
 <h2>admin</h2>
 <div class="k-actions">
-  {{if .Hidden}}<form method="post" action="{{href "/s/"}}{{.Handle}}/show"><button class="k-btn">show-in-gallery</button></form>
-  {{else}}<form method="post" action="{{href "/s/"}}{{.Handle}}/hide"><button class="k-btn">hide-from-gallery</button></form>{{end}}
+  {{if .Hidden}}<form method="post" action="{{href "/s/"}}{{.Handle}}/show"><button class="k-btn">show in gallery</button></form>
+  {{else}}<form method="post" action="{{href "/s/"}}{{.Handle}}/hide"><button class="k-btn">hide from gallery</button></form>{{end}}
 </div>
 {{end}}
 
@@ -61,5 +52,14 @@
   <div class="k-submit"><button class="k-cmd">pick</button></div>
 </form>
 {{end}}
+
+<div class="site-status k-small k-dim">
+  <p>{{template "state" .}} · checked {{ago .Checked}}{{if ne .State "live"}} · like this since {{ago .Since}}{{end}}{{if not .Framable}} · can't be embedded{{end}}</p>
+  {{if or $.Data.Mine $.Data.Me.IsAdmin}}
+  {{if and .Problem (ne .State "live")}}<p>{{.Problem}}</p>{{end}}
+  {{if and (eq .State "live") (not .Linked)}}<p>No link to evilclub.org on the page. That's fine here; site's ship-site sticker asks for one.</p>{{end}}
+  <form method="post" action="{{href "/s/"}}{{.Handle}}/check"><button class="k-btn"{{if not $.Data.CanRecheck}} disabled title="just checked; try again in half a minute"{{end}}>check again</button></form>
+  {{end}}
+</div>
 {{end}}{{end}}
 {{end}}

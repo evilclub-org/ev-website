@@ -1,16 +1,19 @@
-{{define "head"}}<link rel="stylesheet" href="{{href "/static/website.css"}}?v=2">{{end}}
-{{define "scripts"}}<script src="{{href "/static/website.js"}}?v=2" defer></script>{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{href "/static/website.css"}}?v=3">{{end}}
+{{define "scripts"}}<script src="{{href "/static/website.js"}}?v=3" defer></script>{{end}}
 
-{{/* A peek at the live page. The frame is made by website.js only when someone asks, with
+{{/* A site's picture: its screenshot, or its address until there is one. Sites that allow
+     it also get a live peek, a frame website.js makes only when asked, with
      sandbox="allow-scripts": no same-origin, no top navigation, no forms. */}}
-{{define "peek"}}<div class="peek" data-src="{{.URL}}" data-title="{{.Name}}">
-  <div class="peek-ph"><button type="button" class="k-btn peek-go">▶ peek</button><p class="k-dim k-small">{{.Domain}}</p></div>
+{{define "shot"}}<div class="peek" data-src="{{.URL}}" data-title="{{.Name}}">
+  {{if not .Shot.IsZero}}<a class="shot" href="{{.URL}}" target="_blank" rel="noopener" tabindex="-1"><img src="{{href "/s/"}}{{.Handle}}/shot.jpg?v={{.ShotV}}" alt="screenshot of {{.Domain}}" loading="lazy" width="1280" height="800"></a>
+  {{else}}<div class="peek-ph"><p class="k-dim k-small">{{.Domain}}</p></div>{{end}}
+  {{if .Framable}}<button type="button" class="k-btn peek-go">▶ live</button>{{else}}<span class="shot-tag" title="this site doesn't allow other pages to show it in a frame">can't be embedded</span>{{end}}
 </div>{{end}}
 
 {{define "state"}}<span class="k-dot k-dot-{{.DotKind}}" aria-hidden="true">●</span> {{.StateWord}}{{end}}
 
 {{define "card"}}<article class="k-card{{if .Hidden}} is-hidden{{end}}">
-  <div class="k-card-media">{{template "peek" .}}</div>
+  <div class="k-card-media">{{template "shot" .}}</div>
   <div class="k-card-body">
     <h2 class="k-card-title"><a href="{{href "/s/"}}{{.Handle}}">{{.Name}}</a></h2>
     <p class="k-card-by">by <a href="/members/{{.Handle}}">@{{.Handle}}</a>{{if ne .State "live"}} · {{template "state" .}}{{end}}{{if .Hidden}} · hidden{{end}}</p>

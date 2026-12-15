@@ -11,8 +11,9 @@ import (
 )
 
 // One site per member: sending it again replaces it. A site is in the gallery once it has
-// shipped (answered over https with a link back to evilclub.org), and stays there if it goes
-// down later, marked as such, until its owner fixes or removes it.
+// shipped (answered over https), and stays there if it goes down later, marked as such, until
+// its owner fixes or removes it. Linking to evilclub.org is optional: site's ship-site quest
+// asks for it, the gallery doesn't.
 const schema = `
 CREATE TABLE IF NOT EXISTS sites (
   handle   TEXT PRIMARY KEY COLLATE NOCASE,
@@ -22,13 +23,16 @@ CREATE TABLE IF NOT EXISTS sites (
   note     TEXT NOT NULL DEFAULT '',      -- the member's own one-liner
   title    TEXT NOT NULL DEFAULT '',      -- the page's <title>
   about    TEXT NOT NULL DEFAULT '',      -- its meta description, else the repo's
-  state    TEXT NOT NULL,                 -- live | nolink | down
+  state    TEXT NOT NULL,                 -- live | down
   problem  TEXT NOT NULL DEFAULT '',      -- what the last check found wrong, in words
   since    INTEGER NOT NULL,              -- state unchanged since
   checked  INTEGER NOT NULL,
   shipped  INTEGER,                       -- first time it was live; NULL = not yet
   hidden   TEXT NOT NULL DEFAULT '',      -- '' | owner | admin
-  at       INTEGER NOT NULL               -- sent (or last sent again)
+  at       INTEGER NOT NULL,              -- sent (or last sent again)
+  linked   INTEGER NOT NULL DEFAULT 0,    -- the page mentions evilclub.org
+  framable INTEGER NOT NULL DEFAULT 0,    -- it lets other pages show it in a frame
+  shot     INTEGER                        -- when its screenshot was taken; NULL = none yet
 );
 CREATE TABLE IF NOT EXISTS picks (       -- admins' picks; each becomes an award once site has it
   id       INTEGER PRIMARY KEY,
@@ -56,7 +60,42 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, err
 	}
+	if err := migrate(db); err != nil {
+		db.Close()
+		return nil, err
+	}
 	return &store{db: db, now: time.Now}, nil
+}
+
+// migrate brings a database from before the link to evilclub.org became optional: it gains
+// linked, framable and shot, and a site that was up without the link ships.
+func migrate(db *sql.DB) error {
+	has := map[string]bool{}
+	rows, err := db.Query(`SELECT name FROM pragma_table_info('sites')`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var n string
+		rows.Scan(&n)
+		has[n] = true
+	}
+	rows.Close()
+	if has["linked"] {
+		return nil
+	}
+	for _, q := range []string{
+		`ALTER TABLE sites ADD COLUMN linked INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE sites ADD COLUMN framable INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE sites ADD COLUMN shot INTEGER`,
+		`UPDATE sites SET linked = 1 WHERE state = 'live'`,
+		`UPDATE sites SET state = 'live', problem = '', shipped = coalesce(shipped, checked) WHERE state = 'nolink'`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type site struct {
@@ -67,6 +106,8 @@ type site struct {
 	Shipped                 time.Time // zero = not yet
 	Hidden                  string
 	At                      time.Time
+	Linked, Framable        bool
+	Shot                    time.Time // zero = no screenshot yet
 	Picks                   []pick
 }
 
@@ -105,36 +146,36 @@ func (s site) IsShipped() bool { return !s.Shipped.IsZero() }
 
 // StateWord is the last check, in words; DotKind colours its light (kit's k-dot-*).
 func (s site) StateWord() string {
-	switch s.State {
-	case "live":
+	if s.State == "live" {
 		return "live"
-	case "nolink":
-		return "no link to evilclub.org"
 	}
 	return "not answering"
 }
 
 func (s site) DotKind() string {
-	switch s.State {
-	case "live":
+	if s.State == "live" {
 		return "up"
-	case "nolink":
-		return "warn"
 	}
 	return "down"
 }
 
-const siteCols = `handle, url, repo, host, note, title, about, state, problem, since, checked, shipped, hidden, at`
+// ShotV changes when the screenshot does, so browsers fetch the new one.
+func (s site) ShotV() int64 { return s.Shot.Unix() }
+
+const siteCols = `handle, url, repo, host, note, title, about, state, problem, since, checked, shipped, hidden, at, linked, framable, shot`
 
 func scanSite(row interface{ Scan(...any) error }) (site, error) {
 	var s site
 	var since, checked, at int64
-	var shipped sql.NullInt64
+	var shipped, shot sql.NullInt64
 	err := row.Scan(&s.Handle, &s.URL, &s.Repo, &s.Host, &s.Note, &s.Title, &s.About, &s.State, &s.Problem,
-		&since, &checked, &shipped, &s.Hidden, &at)
+		&since, &checked, &shipped, &s.Hidden, &at, &s.Linked, &s.Framable, &shot)
 	s.Since, s.Checked, s.At = time.Unix(since, 0), time.Unix(checked, 0), time.Unix(at, 0)
 	if shipped.Valid {
 		s.Shipped = time.Unix(shipped.Int64, 0)
+	}
+	if shot.Valid {
+		s.Shot = time.Unix(shot.Int64, 0)
 	}
 	return s, err
 }
@@ -219,14 +260,16 @@ func (s *store) save(x site, c check) error {
 	if c.State == "live" {
 		shipped = now
 	}
-	_, err := s.db.Exec(`INSERT INTO sites (`+siteCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
+	_, err := s.db.Exec(`INSERT INTO sites (`+siteCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, NULL)
 		ON CONFLICT (handle) DO UPDATE SET
+		  shot = CASE WHEN sites.url = excluded.url THEN sites.shot ELSE NULL END,
+		  linked = excluded.linked, framable = excluded.framable,
 		  shipped = CASE WHEN sites.url = excluded.url THEN coalesce(sites.shipped, excluded.shipped) ELSE excluded.shipped END,
 		  since = CASE WHEN sites.state = excluded.state AND sites.url = excluded.url THEN sites.since ELSE excluded.since END,
 		  hidden = CASE WHEN sites.hidden = 'admin' THEN 'admin' WHEN sites.url = excluded.url THEN sites.hidden ELSE '' END,
 		  url = excluded.url, repo = excluded.repo, host = excluded.host, note = excluded.note, title = excluded.title,
 		  about = excluded.about, state = excluded.state, problem = excluded.problem, checked = excluded.checked, at = excluded.at`,
-		x.Handle, x.URL, x.Repo, x.Host, x.Note, c.Title, c.About, c.State, c.Problem, now, now, shipped, now)
+		x.Handle, x.URL, x.Repo, x.Host, x.Note, c.Title, c.About, c.State, c.Problem, now, now, shipped, now, c.Linked, c.Framable)
 	return err
 }
 
@@ -239,9 +282,18 @@ func (s *store) checked(handle, url string, c check) error {
 		  shipped = CASE WHEN ? = 'live' THEN coalesce(shipped, ?) ELSE shipped END,
 		  title = CASE WHEN ? = 'down' THEN title ELSE ? END,
 		  about = CASE WHEN ? = 'down' OR ? = '' THEN about ELSE ? END,
+		  linked = CASE WHEN ? = 'down' THEN linked ELSE ? END,
+		  framable = CASE WHEN ? = 'down' THEN framable ELSE ? END,
 		  state = ?, problem = ?, checked = ?
 		WHERE handle = ? AND url = ?`,
-		c.State, now, c.State, now, c.State, c.Title, c.State, c.About, c.About, c.State, c.Problem, now, handle, url)
+		c.State, now, c.State, now, c.State, c.Title, c.State, c.About, c.About,
+		c.State, c.Linked, c.State, c.Framable, c.State, c.Problem, now, handle, url)
+	return err
+}
+
+// setShot records a new screenshot of the site at url (a site sent again meanwhile keeps none).
+func (s *store) setShot(handle, url string) error {
+	_, err := s.db.Exec(`UPDATE sites SET shot = ? WHERE handle = ? AND url = ?`, s.now().Unix(), handle, url)
 	return err
 }
 

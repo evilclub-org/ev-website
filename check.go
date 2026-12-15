@@ -57,14 +57,15 @@ const userAgent = "evilclub.org website event (checks members' sites; https://ev
 
 // check is one look at a site.
 type check struct {
-	State   string // live | nolink | down
-	Problem string // in words, for its owner; "" when live
-	Title   string
-	About   string
+	State    string // live | down
+	Problem  string // in words, for its owner; "" when live
+	Title    string
+	About    string
+	Linked   bool // mentions evilclub.org (site's ship-site quest wants it; we don't)
+	Framable bool // other pages may show it in a frame
 }
 
-// checkLive fetches the page once. Live means: it answers 200 over https (after any
-// redirects) and mentions evilclub.org somewhere, the same rule as site's ship-site quest.
+// checkLive fetches the page once. Live means: it answers 200 over https, after any redirects.
 func (a *app) checkLive(ctx context.Context, raw string) check {
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
@@ -91,12 +92,33 @@ func (a *app) checkLive(ctx context.Context, raw string) check {
 	}
 	b, _ := io.ReadAll(io.LimitReader(res.Body, 2<<20))
 	page := string(b)
-	c := check{State: "live", Title: pageTitle(page), About: pageAbout(page)}
-	if !strings.Contains(strings.ToLower(page), "evilclub.org") {
-		c.State = "nolink"
-		c.Problem = "it's up, but the page doesn't link to evilclub.org yet. Add a link anywhere on it (the starter has one in its footer)."
+	return check{State: "live", Title: pageTitle(page), About: pageAbout(page),
+		Linked: strings.Contains(strings.ToLower(page), "evilclub.org"), Framable: framable(res.Header)}
+}
+
+// framable: no X-Frame-Options, and no frame-ancestors that would keep this event out.
+func framable(h http.Header) bool {
+	if h.Get("X-Frame-Options") != "" {
+		return false
 	}
-	return c
+	for _, csp := range h.Values("Content-Security-Policy") {
+		for _, d := range strings.Split(csp, ";") {
+			f := strings.Fields(strings.ToLower(d))
+			if len(f) == 0 || f[0] != "frame-ancestors" {
+				continue
+			}
+			ok := false
+			for _, src := range f[1:] {
+				if src == "*" || src == "https:" || strings.Contains(src, "evilclub.org") {
+					ok = true
+				}
+			}
+			if !ok {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func reachProblem(err error) string {

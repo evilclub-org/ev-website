@@ -13,7 +13,7 @@
   <div class="k-fold-body">
     <p><a class="k-btn" href="{{href "/starter/"}}{{.Zip}}" download>↓ {{.Zip}}</a></p>
     <p>Unzip it. In the <code>evil-website</code> folder: <code>index.html</code> (the whole site, one file), <code>README.md</code>, <code>SHIP_CHECKLIST.md</code>, and <code>self-host/</code> (only for path C below). Double-click index.html to see it.</p>
-    <p class="k-dim">Already have a site, or want Astro, Hugo, Next.js or anything else? Use that. The only rules: a public GitHub repo, https, and a link to evilclub.org on the page.</p>
+    <p class="k-dim">Already have a site, or want Astro, Hugo, Next.js or anything else? Use that. The only rules: a public GitHub repo and https.</p>
   </div>
 </details>
 
@@ -25,7 +25,7 @@
       <li><code>&lt;title&gt;</code> and the <code>description</code> line at the top: the gallery shows both.</li>
       <li>Your name, a line about you, a few things you've made (your input from evil club counts), your links.</li>
       <li>Colours: the <code>:root</code> block at the top of the <code>&lt;style&gt;</code>.</li>
-      <li><b>Keep the evilclub.org link in the footer</b>: it's how the gallery knows you shipped.</li>
+      <li>The footer links to evilclub.org. Keep it if you like: the ship-site sticker asks for one, the gallery doesn't.</li>
     </ul>
     <details class="k-fold k-plain">
       <summary>the starter index.html <a href="{{href "/starter/index.html"}}">(plain text)</a></summary>
@@ -123,7 +123,7 @@ docker compose up -d</pre></li>
   <div class="k-fold-body">
     <ol>
       <li>Go through <code>SHIP_CHECKLIST.md</code>: no placeholder text left, opens over https in a private window, fine on your phone.</li>
-      <li><a href="{{href "/submit"}}">Send it</a>: your live address and your repo. It's in the gallery as soon as it answers with a link to evilclub.org.</li>
+      <li><a href="{{href "/submit"}}">Send it</a>: your live address and your repo. It's in the gallery as soon as it answers over https.</li>
       <li>Put the address on <a href="/me/profile">your profile</a>: the <a href="/events">ship-site quest</a> gives you a sticker for it.</li>
       <li>Optional: join <a href="/ring">the evil ring</a> from your profile and paste its strip into your footer.</li>
     </ol>
@@ -141,8 +141,10 @@ docker compose up -d</pre></li>
     <p>index.html has to be at the top of the repo, or set the project's <kbd>Root Directory</kbd> to the folder it's in (<kbd>Settings</kbd> → <kbd>Build and Deployment</kbd>).</p></details>
   <details><summary>my tunnel gives a 502 or "bad gateway"</summary>
     <p>The tunnel works but can't reach the site: check <code>docker compose ps</code> shows <code>web</code> running, and that the public hostname's URL is exactly <code>web:80</code> with type HTTP.</p></details>
-  <details><summary>the gallery says "no link to evilclub.org"</summary>
-    <p>Put a link to <code>https://evilclub.org</code> anywhere on the page you sent (the starter has one in the footer), push, then press <b>check again</b> on your site's page.</p></details>
+  <details><summary>my ship-site sticker hasn't come</summary>
+    <p>That quest wants your address on <a href="/me/profile">your profile</a> and a link to <code>https://evilclub.org</code> somewhere on the page (the starter has one in the footer). It's checked within the hour.</p></details>
+  <details><summary>my card says "can't be embedded"</summary>
+    <p>Your site tells browsers not to show it inside other pages (<code>X-Frame-Options</code> or a <code>frame-ancestors</code> rule). That's a sensible default and nothing to fix: the gallery shows a screenshot instead of a live preview.</p></details>
   <details><summary>"its https certificate isn't valid"</summary>
     <p>A new custom domain takes a while to get its certificate: up to an hour on GitHub Pages. Make sure the DNS records are <b>DNS only</b> while it does.</p></details>
   <details><summary>it says my repo is private or doesn't exist</summary>
@@ -150,7 +152,7 @@ docker compose up -d</pre></li>
   <details><summary>my changes don't show up</summary>
     <p>Wait a minute after committing, then hard-refresh: <kbd>Cmd/Ctrl + Shift + R</kbd>. The gallery's card updates at the next hourly check, or press check again.</p></details>
   <details><summary>can I host somewhere else? (Netlify, Cloudflare Pages, a VPS…)</summary>
-    <p>Yes. Pick "somewhere else" when you send it. Same rules: public repo, https, a link to evilclub.org.</p></details>
+    <p>Yes. Pick "somewhere else" when you send it. Same rules: public repo and https.</p></details>
 </div>
 {{end}}
 {{end}}

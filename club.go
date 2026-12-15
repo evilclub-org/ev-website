@@ -52,6 +52,28 @@ func (a *app) checkAll(ctx context.Context, every time.Duration) {
 		if c.State != s.State {
 			log.Printf("checks: @%s's site went from %s to %s", s.Handle, s.State, c.State)
 		}
+		// a fresh picture once a day, or when it came back up
+		if c.State == "live" && (a.db.now().Sub(s.Shot) > 23*time.Hour || s.State != "live") {
+			a.queueShot(s.Handle, s.URL)
+		}
+	}
+}
+
+// queueShot asks for a screenshot soon; a full queue just skips it until the next round.
+func (a *app) queueShot(handle, url string) {
+	if a.shotURL == "" {
+		return
+	}
+	select {
+	case a.shots <- [2]string{handle, url}:
+	default:
+	}
+}
+
+// shooter takes the queued screenshots, one after another.
+func (a *app) shooter() {
+	for job := range a.shots {
+		a.takeShot(context.Background(), job[0], job[1])
 	}
 }
 

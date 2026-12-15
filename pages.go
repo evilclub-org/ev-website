@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -151,6 +152,9 @@ func (a *app) submit(w http.ResponseWriter, r *http.Request) {
 				a.fail(w, r, err)
 				return
 			}
+			if c.State == "live" {
+				a.queueShot(s.Handle, s.URL)
+			}
 			http.Redirect(w, r, a.base+"/s/"+url.PathEscape(me.Handle)+"?done=sent", http.StatusSeeOther)
 			return
 		}
@@ -220,9 +224,13 @@ func (a *app) recheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.db.now().Sub(s.Checked) >= recheckGap {
-		if err := a.db.checked(s.Handle, s.URL, a.checkLive(r.Context(), s.URL)); err != nil {
+		c := a.checkLive(r.Context(), s.URL)
+		if err := a.db.checked(s.Handle, s.URL, c); err != nil {
 			a.fail(w, r, err)
 			return
+		}
+		if c.State == "live" {
+			a.queueShot(s.Handle, s.URL)
 		}
 	}
 	a.back(w, r, s, "checked")
@@ -271,6 +279,7 @@ func (a *app) remove(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
+	os.Remove(a.shotPath(s.Handle))
 	http.Redirect(w, r, a.base+"/submit", http.StatusSeeOther)
 }
 
