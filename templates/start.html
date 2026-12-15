@@ -1,0 +1,156 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">cat start-here</p>
+<h1>start here</h1>
+<p class="k-lead">Your own corner of the internet, at an address you can put on a CV. The first version takes about an hour; then it's yours to grow all break.</p>
+
+<p><b>Everyone needs</b> a GitHub account (<a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">sign up</a>, free): your site's code lives in a public repo, and that's what you send in with the live address.</p>
+
+<h2>1 · make the page <span class="k-dim k-small">(~20 min)</span></h2>
+
+<details class="k-fold k-step" open>
+  <summary><span class="k-step-n">1</span> download the starter <span class="k-step-t">1 min</span></summary>
+  <div class="k-fold-body">
+    <p><a class="k-btn" href="{{href "/starter/"}}{{.Zip}}" download>↓ {{.Zip}}</a></p>
+    <p>Unzip it. In the <code>evil-website</code> folder: <code>index.html</code> (the whole site, one file), <code>README.md</code>, <code>SHIP_CHECKLIST.md</code>, and <code>self-host/</code> (only for path C below). Double-click index.html to see it.</p>
+    <p class="k-dim">Already have a site, or want Astro, Hugo, Next.js or anything else? Use that. The only rules: a public GitHub repo, https, and a link to evilclub.org on the page.</p>
+  </div>
+</details>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">2</span> make it yours <span class="k-step-t">15 min</span></summary>
+  <div class="k-fold-body">
+    <p>Open <code>index.html</code> in any editor (VS Code, or even TextEdit/Notepad). Change, save, reload the browser.</p>
+    <ul>
+      <li><code>&lt;title&gt;</code> and the <code>description</code> line at the top: the gallery shows both.</li>
+      <li>Your name, a line about you, a few things you've made (your input from evil club counts), your links.</li>
+      <li>Colours: the <code>:root</code> block at the top of the <code>&lt;style&gt;</code>.</li>
+      <li><b>Keep the evilclub.org link in the footer</b>: it's how the gallery knows you shipped.</li>
+    </ul>
+    <details class="k-fold k-plain">
+      <summary>the starter index.html <a href="{{href "/starter/index.html"}}">(plain text)</a></summary>
+      <div class="k-fold-body"><pre class="k-code" data-copy>{{.Index}}</pre></div>
+    </details>
+  </div>
+</details>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">3</span> put it in a public repo <span class="k-step-t">3 min</span></summary>
+  <div class="k-fold-body">
+    <p>On GitHub: <kbd>+</kbd> (top right) → <kbd>New repository</kbd>.</p>
+    <ul>
+      <li>name: <b>going with GitHub Pages?</b> Call it <code><i>your-username</i>.github.io</code> exactly, and your site lives at <code>https://<i>your-username</i>.github.io/</code>. Otherwise anything: <code>website</code>.</li>
+      <li><b>Public</b>; "Add a README": <b>off</b></li>
+    </ul>
+    <p>→ <kbd>Create repository</kbd> → <kbd>uploading an existing file</kbd> → drag in the <b>files</b> (not the folder) → <kbd>Commit changes</kbd>.</p>
+    <p class="k-dim">Using git? <code>cd evil-website &amp;&amp; git init &amp;&amp; git add . &amp;&amp; git commit -m start</code>, then push to the empty repo's <code>main</code>.</p>
+  </div>
+</details>
+
+<h2>2 · put it online <span class="k-dim k-small">(pick one path)</span></h2>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">A</span> GitHub Pages <span class="k-step-t">easiest · free · 5 min</span></summary>
+  <div class="k-fold-body">
+    <ol>
+      <li>In your repo: <kbd>Settings</kbd> → <kbd>Pages</kbd>.</li>
+      <li>Source <kbd>Deploy from a branch</kbd> → Branch <kbd>main</kbd> → <kbd>/ (root)</kbd> → <kbd>Save</kbd>.</li>
+      <li>After a minute or two it's live at <code>https://<i>your-username</i>.github.io/</code> (or <code>…github.io/<i>repo-name</i>/</code> if the repo has another name). The <kbd>Actions</kbd> tab shows it building.</li>
+    </ol>
+    <p>Every commit goes live by itself a minute later.</p>
+  </div>
+</details>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">B</span> Vercel <span class="k-step-t">free hobby plan · 5 min</span></summary>
+  <div class="k-fold-body">
+    <ol>
+      <li>Go to <a href="https://vercel.com/signup" target="_blank" rel="noopener noreferrer">vercel.com</a> → sign up with <b>Continue with GitHub</b>.</li>
+      <li><kbd>Add New…</kbd> → <kbd>Project</kbd> → <kbd>Import</kbd> next to your repo (allow Vercel to see it if it asks).</li>
+      <li>Framework Preset: <kbd>Other</kbd> for the starter (or yours, if you used one) → <kbd>Deploy</kbd>.</li>
+      <li>It's live at <code>https://<i>project-name</i>.vercel.app</code>.</li>
+    </ol>
+    <p>Every push to <code>main</code> deploys again, and every branch gets its own preview address: handy for trying a redesign.</p>
+  </div>
+</details>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">C</span> your own server <span class="k-step-t">most to learn · ~30 min</span></summary>
+  <div class="k-fold-body">
+    <p>Any computer that stays on: an old laptop, a Raspberry Pi, a cheap cloud server. It runs your site in Docker, and a <b>Cloudflare Tunnel</b> carries visitors to it: no open ports, no router setup, your home address stays hidden, and https is free. This is how evilclub.org itself runs.</p>
+    <p><b>You need</b> <a href="https://docs.docker.com/get-started/get-docker/" target="_blank" rel="noopener noreferrer">Docker</a> on that computer, a free Cloudflare account, and a domain on Cloudflare (step 3 below).</p>
+    <ol>
+      <li>In the Cloudflare dashboard: <kbd>Zero Trust</kbd> → <kbd>Networks</kbd> → <kbd>Tunnels</kbd> → <kbd>Create a tunnel</kbd> → <kbd>Cloudflared</kbd>, name it.</li>
+      <li>It shows an install command with a long <b>token</b> in it. Copy just the token; skip installing, compose runs it for you.</li>
+      <li>Add a <b>public hostname</b>: your domain (or <code>www</code>), service type <kbd>HTTP</kbd>, URL <code>web:80</code>. Cloudflare makes the DNS record itself.</li>
+      <li>On your computer: <code>git clone</code> your repo, then:
+        <pre class="k-code" data-copy>cd self-host
+cp .env.example .env    # paste the token after TUNNEL_TOKEN=
+docker compose up -d</pre></li>
+      <li>Open your domain. Edit <code>index.html</code> and reload: Caddy serves the files as they are. <code>git pull</code> on the server after you push from your laptop.</li>
+    </ol>
+    <details class="k-fold k-plain">
+      <summary>self-host/compose.yml <a href="{{href "/starter/self-host/compose.yml"}}">(plain text)</a></summary>
+      <div class="k-fold-body"><pre class="k-code" data-copy>{{.Compose}}</pre></div>
+    </details>
+    <details class="k-fold k-plain">
+      <summary>self-host/Caddyfile <a href="{{href "/starter/self-host/Caddyfile"}}">(plain text)</a></summary>
+      <div class="k-fold-body"><pre class="k-code" data-copy>{{.Caddyfile}}</pre></div>
+    </details>
+    <p class="k-accent">.env holds your tunnel's key: never commit it (the starter's Caddyfile also refuses to serve it). Anyone with the token can serve your domain.</p>
+  </div>
+</details>
+
+<h2>3 · your own domain <span class="k-dim k-small">(optional, recommended)</span></h2>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">3</span> a domain on Cloudflare <span class="k-step-t">10 min</span></summary>
+  <div class="k-fold-body">
+    <p>Whatever path you took, we suggest Cloudflare for the domain: <a href="https://www.cloudflare.com/products/registrar/" target="_blank" rel="noopener noreferrer">its registrar</a> sells domains at cost with no markup, and DNS, https and tunnels are free. Already have a domain elsewhere? Add it to Cloudflare and switch its nameservers to the two Cloudflare gives you.</p>
+    <ul>
+      <li><b>GitHub Pages:</b> repo <kbd>Settings</kbd> → <kbd>Pages</kbd> → Custom domain → your domain → <kbd>Save</kbd>. In Cloudflare <kbd>DNS</kbd> add the records <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub's guide</a> lists (a <code>CNAME</code> <code>www</code> → <code><i>your-username</i>.github.io</code>, and its <code>A</code> records for the bare domain) with proxy status <b>DNS only</b> (grey cloud). Once GitHub shows the certificate, tick <kbd>Enforce HTTPS</kbd>.</li>
+      <li><b>Vercel:</b> project <kbd>Settings</kbd> → <kbd>Domains</kbd> → add yours; add the record Vercel shows in Cloudflare <kbd>DNS</kbd>, <b>DNS only</b>.</li>
+      <li><b>Own server:</b> nothing to do: the tunnel's public hostname made the record.</li>
+    </ul>
+    <p class="k-dim">Why DNS only for Pages and Vercel: they issue your https certificate themselves, and Cloudflare's proxy in front can get in the way while they do.</p>
+  </div>
+</details>
+
+<h2>4 · ship it</h2>
+
+<details class="k-fold k-step">
+  <summary><span class="k-step-n">4</span> check, then send it <span class="k-step-t">5 min</span></summary>
+  <div class="k-fold-body">
+    <ol>
+      <li>Go through <code>SHIP_CHECKLIST.md</code>: no placeholder text left, opens over https in a private window, fine on your phone.</li>
+      <li><a href="{{href "/submit"}}">Send it</a>: your live address and your repo. It's in the gallery as soon as it answers with a link to evilclub.org.</li>
+      <li>Put the address on <a href="/me/profile">your profile</a>: the <a href="/events">ship-site quest</a> gives you a sticker for it.</li>
+      <li>Optional: join <a href="/ring">the evil ring</a> from your profile and paste its strip into your footer.</li>
+    </ol>
+    <p>Then keep going all break: a blog (connect its feed on your profile; the first-post quest is waiting), a projects page, a uses page, a 404 with a joke. Admins pick favourites along the way.</p>
+  </div>
+</details>
+
+<div class="k-solo"><a class="k-cmd k-primary" href="{{href "/submit"}}">send yours</a></div>
+
+<h2>stuck?</h2>
+<div class="k-faq">
+  <details><summary>GitHub Pages says 404</summary>
+    <p>It's still building (watch <kbd>Actions</kbd>, give it two minutes), Pages isn't switched on (path A), or index.html is inside a folder: it has to be at the top of the repo. Names are case-sensitive.</p></details>
+  <details><summary>Vercel shows a 404 page</summary>
+    <p>index.html has to be at the top of the repo, or set the project's <kbd>Root Directory</kbd> to the folder it's in (<kbd>Settings</kbd> → <kbd>Build and Deployment</kbd>).</p></details>
+  <details><summary>my tunnel gives a 502 or "bad gateway"</summary>
+    <p>The tunnel works but can't reach the site: check <code>docker compose ps</code> shows <code>web</code> running, and that the public hostname's URL is exactly <code>web:80</code> with type HTTP.</p></details>
+  <details><summary>the gallery says "no link to evilclub.org"</summary>
+    <p>Put a link to <code>https://evilclub.org</code> anywhere on the page you sent (the starter has one in the footer), push, then press <b>check again</b> on your site's page.</p></details>
+  <details><summary>"its https certificate isn't valid"</summary>
+    <p>A new custom domain takes a while to get its certificate: up to an hour on GitHub Pages. Make sure the DNS records are <b>DNS only</b> while it does.</p></details>
+  <details><summary>it says my repo is private or doesn't exist</summary>
+    <p>Repo <kbd>Settings</kbd> → <kbd>General</kbd> → "Danger Zone" → <kbd>Change visibility</kbd> → public. Then send it again.</p></details>
+  <details><summary>my changes don't show up</summary>
+    <p>Wait a minute after committing, then hard-refresh: <kbd>Cmd/Ctrl + Shift + R</kbd>. The gallery's card updates at the next hourly check, or press check again.</p></details>
+  <details><summary>can I host somewhere else? (Netlify, Cloudflare Pages, a VPS…)</summary>
+    <p>Yes. Pick "somewhere else" when you send it. Same rules: public repo, https, a link to evilclub.org.</p></details>
+</div>
+{{end}}
+{{end}}

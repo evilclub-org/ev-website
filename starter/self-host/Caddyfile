@@ -1,0 +1,10 @@
+# Serves the folder above this one (your site) on port 80, inside the compose network.
+# The tunnel is the only way in: nothing is opened on your router.
+:80 {
+	root * /srv
+	encode gzip
+	file_server {
+		# never serve your secrets, your git history or this folder
+		hide .* self-host
+	}
+}

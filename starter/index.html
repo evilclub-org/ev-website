@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The title shows in the browser tab and on your card in the evil club gallery. -->
+<title>Your Name</title>
+<!-- One sentence about you. Search engines and the gallery show it. -->
+<meta name="description" content="Your Name: what you make, in one sentence.">
+<style>
+  /* Everything is in this one file. Change the colours here first. */
+  :root {
+    --bg: #fbfaf7;
+    --text: #1d1d24;
+    --dim: #6b6a78;
+    --accent: #c2410c;
+    --line: #e6e3dc;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17171c; --text: #ecebe6; --dim: #9d9cab; --accent: #f5a885; --line: #2e2e38; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  main, footer { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 2.2rem; line-height: 1.15; margin: 2rem 0 .25rem; }
+  h2 { font-size: 1.05rem; text-transform: lowercase; letter-spacing: .04em; color: var(--dim); margin: 2.5rem 0 .75rem; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  .lead { font-size: 1.2rem; color: var(--dim); margin: 0; }
+  ul.things { list-style: none; padding: 0; margin: 0; }
+  ul.things li { padding: .9rem 0; border-top: 1px solid var(--line); }
+  ul.things li:last-child { border-bottom: 1px solid var(--line); }
+  ul.things b { display: block; }
+  ul.things span { color: var(--dim); }
+  .links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: 0; margin: 0; list-style: none; }
+  footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your Name</h1>
+  <p class="lead">Replace this with one line about you: what you study, build, draw or break.</p>
+
+  <h2>about</h2>
+  <p>A few sentences. What you're into right now, what you want to get good at, what people can ask you about. Keep it short: you can always add more.</p>
+
+  <h2>things I've made</h2>
+  <ul class="things">
+    <li><b><a href="https://github.com/">Something you made</a></b><span>What it is, in one line. Link the repo or the live thing.</span></li>
+    <li><b><a href="https://github.com/">Something else</a></b><span>Class projects count. Half-finished counts. Your input from evil club counts.</span></li>
+  </ul>
+
+  <h2>elsewhere</h2>
+  <ul class="links">
+    <li><a href="https://github.com/">github</a></li>
+    <li><a href="mailto:you@example.com">email</a></li>
+    <!-- add: linkedin, itch.io, a blog, anything -->
+  </ul>
+</main>
+
+<footer>
+  <!-- Keep a link to evilclub.org somewhere on the page: it's how the gallery knows your
+       site has shipped. Once you've joined the evil ring (your evil club profile), paste
+       the ring strip from your portfolio here too. -->
+  <p>Made over winter break with <a href="https://evilclub.org">evil club</a>.</p>
+</footer>
+</body>
+</html>

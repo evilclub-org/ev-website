@@ -1,0 +1,12 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">su</p>
+<h1>demo: be someone</h1>
+<p>DEMO=1 has no auth and no email. Pick who you are; it sticks until you pick again.</p>
+<form class="k-panel k-form" method="get" action="{{.Next}}">
+  <div class="k-field"><label for="f-as">handle</label><input id="f-as" name="demo-as" required pattern="[a-z0-9][a-z0-9_\-]{0,23}" autocapitalize="off"></div>
+  <div class="k-field k-field-check"><label><input type="checkbox" name="admin" value="on"> admin</label></div>
+  <div class="k-submit"><button class="k-cmd k-primary">su</button></div>
+</form>
+{{end}}
+{{end}}

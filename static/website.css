@@ -1,0 +1,21 @@
+/* peeks: the live page at desktop size (1280 × 800), scaled to its box (website.js sets --s) */
+.peek { position: absolute; inset: 0; overflow: hidden; background: var(--sunk); }
+.peek-ph { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 16px; text-align: center; }
+.peek-ph p { margin: 0; overflow-wrap: anywhere; }
+.peek iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; background: #fff; transform-origin: 0 0; transform: scale(var(--s, .25)); }
+.peek.is-running .peek-ph { display: none; }
+.peek .peek-stop { position: absolute; right: 8px; top: 8px; z-index: 2; }
+.peek .peek-hint { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 2px 8px; border-radius: 4px; background: var(--box); color: var(--dim); font-size: var(--fs-small); text-decoration: none; }
+.k-card-media .peek { aspect-ratio: auto; }
+.k-card-media:has(.peek) { aspect-ratio: 16 / 10; }
+.peek-big { position: relative; max-width: 960px; aspect-ratio: 16 / 10; margin: 1.5rem 0 .5rem; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+
+.k-card.is-hidden { opacity: .6; }
+.k-card-title a { color: inherit; text-decoration: none; }
+.k-card-title a:hover { text-decoration: underline; }
+.picks { margin: 0 0 8px; }
+.about { max-width: 60ch; white-space: pre-line; }
+.mine p, .status p { margin: 0 0 8px; }
+.status form { margin: 0; }
+.k-row form { margin: 0; }
+.k-actions form { display: inline; margin: 0; }

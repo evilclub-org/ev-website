@@ -1,0 +1,18 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">ls /events/website</p>
+<h1>website</h1>
+<p class="k-lead">Over winter break, everyone builds and ships their own personal website. Any host, any stack: GitHub Pages, Vercel, or a computer in your room.</p>
+
+{{if .Sites}}
+<p class="k-dim k-small">{{.Shipped}} shipped{{if lt .Live .Shipped}}, {{.Live}} answering right now{{end}}</p>
+<div class="k-grid">
+{{- range .Sites}}
+  {{template "card" .}}
+{{- end}}
+</div>
+{{else}}
+<p class="k-empty">No sites yet. Yours could be the first: <a href="{{href "/start"}}">start here</a>.</p>
+{{end}}
+{{end}}
+{{end}}

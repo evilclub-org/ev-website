@@ -1,0 +1,21 @@
+{{define "head"}}<link rel="stylesheet" href="{{href "/static/website.css"}}?v=2">{{end}}
+{{define "scripts"}}<script src="{{href "/static/website.js"}}?v=2" defer></script>{{end}}
+
+{{/* A peek at the live page. The frame is made by website.js only when someone asks, with
+     sandbox="allow-scripts": no same-origin, no top navigation, no forms. */}}
+{{define "peek"}}<div class="peek" data-src="{{.URL}}" data-title="{{.Name}}">
+  <div class="peek-ph"><button type="button" class="k-btn peek-go">▶ peek</button><p class="k-dim k-small">{{.Domain}}</p></div>
+</div>{{end}}
+
+{{define "state"}}<span class="k-dot k-dot-{{.DotKind}}" aria-hidden="true">●</span> {{.StateWord}}{{end}}
+
+{{define "card"}}<article class="k-card{{if .Hidden}} is-hidden{{end}}">
+  <div class="k-card-media">{{template "peek" .}}</div>
+  <div class="k-card-body">
+    <h2 class="k-card-title"><a href="{{href "/s/"}}{{.Handle}}">{{.Name}}</a></h2>
+    <p class="k-card-by">by <a href="/members/{{.Handle}}">@{{.Handle}}</a>{{if ne .State "live"}} · {{template "state" .}}{{end}}{{if .Hidden}} · hidden{{end}}</p>
+    {{with .Picks}}<p class="picks">{{range .}}{{chip "open" .Title}} {{end}}</p>{{end}}
+    {{with .Blurb}}<p class="k-card-desc">{{.}}</p>{{end}}
+    <p class="k-card-links"><a href="{{.URL}}" target="_blank" rel="noopener">open ↗</a><a href="{{.RepoURL}}" target="_blank" rel="noopener noreferrer">repo ↗</a></p>
+  </div>
+</article>{{end}}
