@@ -5,7 +5,7 @@
 <p class="k-dim">by <a href="/members/{{.Handle}}">@{{.Handle}}</a> · on {{.HostName}}{{if .IsShipped}} · shipped {{date .Shipped}}{{end}}{{if ne .State "live"}} · {{template "state" .}}{{end}}</p>
 {{with .Picks}}<p class="picks">{{range .}}{{chip "open" .Title}} {{end}}</p>{{end}}
 
-{{with $.Data.Done}}<p class="k-note" role="status">{{if eq . "sent"}}Saved.{{if $.Data.S.IsShipped}} It's in the gallery; its screenshot arrives in a minute.{{else}} It isn't answering yet: see the bottom of this page. It's checked again every hour.{{end}}{{else if eq . "checked"}}Checked just now.{{else if eq . "hidden"}}Hidden: only you{{if not $.Data.Me.IsAdmin}} and admins{{end}} can see it now, and it's off portfolios.{{else if eq . "shown"}}Back in the gallery.{{else if eq . "picked"}}Picked. {{if $.Data.NoKey}}EVENT_KEY isn't set here, so site won't get it until it is.{{else}}site gets it in a moment; confirm it in admin → awards.{{end}}{{else if eq . "unpicked"}}Pick removed here.{{end}}</p>{{end}}
+{{with $.Data.Done}}<p class="k-note" role="status">{{if eq . "sent"}}Saved.{{if $.Data.S.IsShipped}} The screenshot follows in a minute.{{else}} It doesn't load yet; details at the bottom. Checked every hour.{{end}}{{else if eq . "checked"}}Checked just now.{{else if eq . "hidden"}}Hidden from the gallery and portfolios.{{else if eq . "shown"}}Back in the gallery.{{else if eq . "picked"}}Picked. {{if $.Data.NoKey}}No EVENT_KEY, so it stays here.{{else}}Confirm it in admin → awards.{{end}}{{else if eq . "unpicked"}}Pick removed.{{end}}</p>{{end}}
 {{if .Hidden}}<p class="k-note">Hidden from the gallery{{if eq .Hidden "admin"}} by an admin{{end}}.</p>{{end}}
 
 {{with .Blurb}}<p class="about">{{.}}</p>{{end}}
@@ -18,10 +18,7 @@
 {{if $.Data.Mine}}
 <h2>yours</h2>
 {{if .IsShipped}}
-<ul>
-  <li>Put <code>{{.URL}}</code> on <a href="/me/profile">your profile</a>: the <a href="/events">ship-site quest</a> gives you a sticker for it.</li>
-  <li>Join <a href="/ring">the evil ring</a> from your profile, and paste its strip into your footer.</li>
-</ul>
+<p>Put <code>{{.URL}}</code> on <a href="/me/profile">your profile</a> and join <a href="/events">ship-site</a> for a sticker.</p>
 {{end}}
 <div class="k-actions">
   <a class="k-btn" href="{{href "/submit"}}">change it</a>
@@ -57,7 +54,6 @@
   <p>{{template "state" .}} · checked {{ago .Checked}}{{if ne .State "live"}} · like this since {{ago .Since}}{{end}}{{if not .Framable}} · can't be embedded{{end}}</p>
   {{if or $.Data.Mine $.Data.Me.IsAdmin}}
   {{if and .Problem (ne .State "live")}}<p>{{.Problem}}</p>{{end}}
-  {{if and (eq .State "live") (not .Linked)}}<p>No link to evilclub.org on the page. That's fine here; site's ship-site sticker asks for one.</p>{{end}}
   <form method="post" action="{{href "/s/"}}{{.Handle}}/check"><button class="k-btn"{{if not $.Data.CanRecheck}} disabled title="just checked; try again in half a minute"{{end}}>check again</button></form>
   {{end}}
 </div>

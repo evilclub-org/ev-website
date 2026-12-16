@@ -61,7 +61,6 @@ type check struct {
 	Problem  string // in words, for its owner; "" when live
 	Title    string
 	About    string
-	Linked   bool // mentions evilclub.org (site's ship-site quest wants it; we don't)
 	Framable bool // other pages may show it in a frame
 }
 
@@ -83,17 +82,17 @@ func (a *app) checkLive(ctx context.Context, raw string) check {
 	if res.StatusCode != http.StatusOK {
 		p := "it answered " + res.Status
 		if res.StatusCode == http.StatusNotFound {
-			p += ". A new GitHub Pages or Vercel site can take a few minutes; also check the address."
+			p += ". A new site can take a few minutes. Check the address too."
 		}
 		return check{State: "down", Problem: p}
 	}
 	if res.Request.URL.Scheme != "https" {
-		return check{State: "down", Problem: "it ended up on plain http. Turn on https (GitHub Pages: Settings → Pages → Enforce HTTPS)."}
+		return check{State: "down", Problem: "it ends up on plain http. Turn on https (GitHub Pages: Settings → Pages → Enforce HTTPS)."}
 	}
 	b, _ := io.ReadAll(io.LimitReader(res.Body, 2<<20))
 	page := string(b)
 	return check{State: "live", Title: pageTitle(page), About: pageAbout(page),
-		Linked: strings.Contains(strings.ToLower(page), "evilclub.org"), Framable: framable(res.Header)}
+		Framable: framable(res.Header)}
 }
 
 // framable: no X-Frame-Options, and no frame-ancestors that would keep this event out.
@@ -127,11 +126,11 @@ func reachProblem(err error) string {
 	case errors.Is(err, errNotPublic):
 		return "that address isn't on the public internet"
 	case errors.As(err, &dns):
-		return "that domain doesn't point anywhere (yet?). New domains can take a while."
+		return "that domain doesn't point anywhere yet"
 	case errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err):
 		return "it took too long to answer"
 	case strings.Contains(err.Error(), "certificate") || strings.Contains(err.Error(), "tls"):
-		return "its https certificate isn't valid (yet?). A new custom domain can take a while to get one."
+		return "its https certificate isn't valid. A new domain can take up to an hour."
 	}
 	return "it didn't answer"
 }
@@ -236,7 +235,7 @@ func (a *app) checkRepo(ctx context.Context, repo string) (repoAnswer, error) {
 	switch res.StatusCode {
 	case http.StatusOK:
 	case http.StatusNotFound:
-		return ans, errRepo(fmt.Sprintf("GitHub has no public repo %s. Check the spelling, and that it's public (Settings → General → Danger Zone → Change visibility).", repo))
+		return ans, errRepo(fmt.Sprintf("GitHub has no public repo %s. Check the name and that it's public.", repo))
 	default:
 		return ans, nil
 	}
@@ -249,7 +248,7 @@ func (a *app) checkRepo(ctx context.Context, repo string) (repoAnswer, error) {
 		return ans, nil
 	}
 	if got.Private {
-		return ans, errRepo("that repo is private. Make it public so others can see how you built it (Settings → General → Danger Zone → Change visibility).")
+		return ans, errRepo("that repo is private. Make it public: Settings → General → Change visibility.")
 	}
 	if r, ok := parseRepo(got.FullName); ok {
 		ans.Repo = r
@@ -274,9 +273,9 @@ func parseLive(raw string) (*url.URL, string) {
 	case err != nil || u.Host == "" || len(s) > 300:
 		return nil, "that isn't a web address"
 	case u.Scheme != "https":
-		return nil, "it has to be https://. GitHub Pages, Vercel and Cloudflare all give you https for free."
+		return nil, "it must be https://"
 	case u.User != nil:
-		return nil, "no user name or password in the address, please"
+		return nil, "no user name or password in the address"
 	case !strings.Contains(u.Hostname(), "."):
 		return nil, "that isn't a public address"
 	}

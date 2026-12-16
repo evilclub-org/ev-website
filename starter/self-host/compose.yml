@@ -1,10 +1,7 @@
-# Your site on your own computer (an old laptop, a Raspberry Pi, a cheap server), reachable at
-# your domain through a Cloudflare Tunnel. No open ports, no router setup, https for free.
+# Serves the site in the folder above through a Cloudflare Tunnel.
 #
-#   cp .env.example .env      # then paste your tunnel token into .env
-#   docker compose up -d      # run from this folder
-#
-# Edit index.html and refresh: Caddy serves the files as they are, no restart needed.
+#   cp .env.example .env      # paste your tunnel token into .env
+#   docker compose up -d
 services:
   web:
     image: caddy:2-alpine

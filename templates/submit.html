@@ -2,15 +2,15 @@
 {{with .Data}}
 <p class="k-prompt">./ship</p>
 <h1>{{if .Mine}}change your site{{else}}send your site{{end}}</h1>
-<p>Your live site and the GitHub repo it's built from. It's in the gallery as soon as it answers over https. Not up yet? Send it anyway: you'll see what's wrong, and it's checked again every hour.</p>
-{{with .Mine}}<p class="k-dim k-small">Now: <a href="{{href "/s/"}}{{.Handle}}">{{.Domain}}</a> · {{template "state" .}}. Sending a different address starts it over.</p>{{end}}
+<p>The live address and its GitHub repo. It shows in the gallery once it loads over https. Not up yet? Send it anyway: it's checked every hour.</p>
+{{with .Mine}}<p class="k-dim k-small">Now: <a href="{{href "/s/"}}{{.Handle}}">{{.Domain}}</a> · {{template "state" .}}. A new address starts over.</p>{{end}}
 <form class="k-panel k-form" method="post" action="{{href "/submit"}}">
   {{field .URL}}
   {{field .Repo}}
   {{field .Host}}
   {{field .Note}}
-  <div class="k-submit"><button class="k-cmd k-primary">{{if .Mine}}send again{{else}}send it{{end}}</button><span class="k-dim k-small">checking takes a few seconds</span></div>
+  <div class="k-submit"><button class="k-cmd k-primary">{{if .Mine}}send again{{else}}send it{{end}}</button><span class="k-dim k-small">takes a few seconds</span></div>
 </form>
-<p class="k-small k-dim">Not built yet? <a href="{{href "/start"}}">start here</a>.</p>
+<p class="k-small k-dim">Not built yet? <a href="{{href "/start"}}">Start here</a>.</p>
 {{end}}
 {{end}}

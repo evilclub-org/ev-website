@@ -1,17 +1,10 @@
 # Ship checklist
 
-Before you send it to the gallery at https://evilclub.org/events/website/submit
-
-- [ ] Your name, your words: no "Your Name" or "Replace this" left (search the file for them)
-- [ ] The `<title>` and the description `<meta>` say who you are; the gallery shows both
-- [ ] The links go somewhere real (or are gone)
-- [ ] Optional: keep the link to evilclub.org in the footer (the ship-site sticker asks for one)
-- [ ] It opens over **https** in a fresh private window
-- [ ] It looks right on your phone (no sideways scrolling)
-- [ ] The repo is **public**, and README.md has your live address in it
-
-Then:
-
-- [ ] Send it: https://evilclub.org/events/website/submit (your site + your repo)
-- [ ] Put the address on your profile (https://evilclub.org/me/profile) for the ship-site quest's sticker
-- [ ] Optional: join the evil ring from your profile and paste the strip into your footer
+- [ ] No placeholder text left ("Your Name", "One line about you")
+- [ ] `<title>` and `description` describe you
+- [ ] Links work, or are removed
+- [ ] Opens over https in a private window
+- [ ] Fits a phone screen, no sideways scrolling
+- [ ] Repo is public; README has the live address
+- [ ] Sent: https://evilclub.org/events/website/submit
+- [ ] Address on your profile, for the ship-site sticker

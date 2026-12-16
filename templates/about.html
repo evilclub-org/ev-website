@@ -1,31 +1,30 @@
 {{define "main"}}
 {{with .Data}}
 <p class="k-prompt">man website</p>
-<h1>about website</h1>
-<p class="k-lead">The winter-break event: every member builds and ships their own personal website. No deadline and no ranking: it's open for as long as people keep shipping.</p>
+<h1>about</h1>
+<p class="k-lead">Make a personal website and put it online. Open all break. No deadline, no ranking.</p>
 
 <div class="k-tiles">
   <div class="k-tile"><div class="k-tile-label">shipped</div><div class="k-tile-value">{{.Shipped}}</div></div>
-  <div class="k-tile"><div class="k-tile-label">answering now</div><div class="k-tile-value">{{.Live}}</div></div>
+  <div class="k-tile"><div class="k-tile-label">up now</div><div class="k-tile-value">{{.Live}}</div></div>
 </div>
 
-<h2>the rules</h2>
+<h2>rules</h2>
 <ul>
-  <li>Your own personal site. Any stack, any host: <a href="{{href "/start"}}">start here</a> has three paths (GitHub Pages, Vercel, your own server).</li>
-  <li>Its code in a <b>public</b> GitHub repo, so others can learn from it.</li>
-  <li>It answers over <b>https</b>.</li>
-  <li>A link to evilclub.org is welcome but optional; the ship-site sticker asks for one.</li>
+  <li>Your own site. Any stack, any host.</li>
+  <li>Code in a public GitHub repo.</li>
+  <li>Loads over https.</li>
 </ul>
 
-<h2>what you get</h2>
+<h2>you get</h2>
 <ul>
-  <li>A card in <a href="{{href "/"}}">the gallery</a>, and the site on your evil club portfolio.</li>
-  <li>The <b>ship-site</b> sticker: put the address on <a href="/me/profile">your profile</a> and join the quest on <a href="/events">events</a>.</li>
-  <li>Admins pick favourites as sites come in ("most evil", "best built", …); each pick becomes an award on your portfolio.</li>
+  <li>A card in <a href="{{href "/"}}">the gallery</a> and on your portfolio.</li>
+  <li>A sticker: put the address on <a href="/me/profile">your profile</a> and join ship-site on <a href="/events">events</a>.</li>
+  <li>Admins pick favourites. A pick becomes an award on your portfolio.</li>
 </ul>
 
 {{if .Picks}}
-<h2>picked so far</h2>
+<h2>picks</h2>
 <div class="k-rows">
 {{- range .Picks}}
   <div class="k-row"><span><a href="{{href "/s/"}}{{.Handle}}">{{.Name}}</a> <span class="k-dim">by <a href="/members/{{.Handle}}">@{{.Handle}}</a></span> {{range .Picks}}{{chip "open" .Title}} {{end}}</span></div>
@@ -33,7 +32,7 @@
 </div>
 {{end}}
 
-<h2>how the checking works</h2>
-<p>When you send your site, we ask GitHub that the repo exists and is public, then load your page once. After that, about once an hour, we load it again: just the page you sent, nothing else on your site. Once a day a headless browser takes a 1280 × 800 screenshot of it for the gallery. A site that stops answering stays in the gallery, marked, until you fix it or remove it. We keep your address, repo, the page's title and description, the screenshot, and when it was checked: nothing else.</p>
+<h2>checks</h2>
+<p>When you send a site, we check the repo on GitHub and load the page. We load it again every hour and take a screenshot once a day. We keep the address, repo, title, description, screenshot and check times.</p>
 {{end}}
 {{end}}

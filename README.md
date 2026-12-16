@@ -16,12 +16,8 @@ ships their own personal website. Open-ended, no ranking. Built on the
 - **picks**: admins pick favourites on a site's page ("most evil"); each is sent to site as a
   placing and becomes an award once confirmed in admin → awards.
 
-A site **ships** when it answers 200 over https (after redirects). A link to evilclub.org is
-optional here; its owner sees a small note when it's missing, because site's ship-site quest
-(the sticker) does ask for one. A site that isn't up yet is kept, its owner sees what's wrong,
-and the hourly check ships it once it answers. A shipped
-site that stops answering stays in the gallery, marked "not answering", until its owner fixes
-or removes it.
+A site **ships** when it answers 200 over https (after redirects). One that isn't up yet is
+kept, its owner sees what's wrong, and the hourly check ships it once it loads.
 
 ## Try it
 

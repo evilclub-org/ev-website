@@ -76,11 +76,11 @@ func (a *app) submitFields(live, repo, host, note string) submitData {
 	}
 	return submitData{
 		URL: ui.Field{Name: "url", Label: "your site", Type: "url", Value: live, Required: true, Placeholder: "https://you.github.io/",
-			Hint: "the address people visit; https only", Autocomplete: "url"},
+			Hint: "https only", Autocomplete: "url"},
 		Repo: ui.Field{Name: "repo", Label: "its GitHub repo", Value: repo, Required: true, Placeholder: "https://github.com/you/you.github.io",
-			Hint: "public, so others can see how you made it", Autocomplete: "off"},
+			Hint: "must be public", Autocomplete: "off"},
 		Host: ui.Field{Name: "host", Label: "where it lives", Type: "select", Options: opts, Required: true},
-		Note: ui.Field{Name: "note", Label: "one line about it", Value: note, Placeholder: "optional", Hint: "shown on your card; up to 140 characters. Empty uses your page's description."},
+		Note: ui.Field{Name: "note", Label: "one line about it", Value: note, Placeholder: "optional", Hint: "up to 140 characters; empty uses your page's description"},
 	}
 }
 
@@ -197,7 +197,7 @@ func (a *app) sitePage(w http.ResponseWriter, r *http.Request) {
 	}
 	me := evil.UserFrom(r)
 	d := siteData{S: *s, Me: me, Mine: s.Mine(me.Handle), Done: r.URL.Query().Get("done"),
-		Pick:       ui.Field{Name: "title", Label: "pick it as", Placeholder: "most evil", Hint: "becomes an award once you confirm it in admin → awards"},
+		Pick:       ui.Field{Name: "title", Label: "pick it as", Placeholder: "most evil", Hint: "confirm it in admin → awards"},
 		CanRecheck: a.db.now().Sub(s.Checked) >= recheckGap, NoKey: a.key == ""}
 	here := "gallery"
 	if d.Mine {

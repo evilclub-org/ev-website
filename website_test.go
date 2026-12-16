@@ -39,7 +39,7 @@ func (wd *world) setPage(path, body string) {
 
 const goodPage = `<!doctype html><html><head><title>Nyx &amp; co</title>
 <meta content="small things, badly" name="description"></head>
-<body><footer>with <a href="https://evilclub.org">evil club</a></footer></body></html>`
+<body><p>hi</p></body></html>`
 
 func newWorld(t *testing.T) (*app, *world) {
 	t.Helper()
@@ -190,7 +190,7 @@ func TestSubmitChecks(t *testing.T) {
 		t.Fatalf("anonymous: %d %s", w.Code, w.Header().Get("Location"))
 	}
 	for _, c := range []struct{ live, repo, host, want string }{
-		{"http://nyx.example.com/", "nyx/site", "own", "has to be https"},
+		{"http://nyx.example.com/", "nyx/site", "own", "must be https"},
 		{"https://127.0.0.1/", "nyx/site", "own", "not an IP address"},
 		{"https://localhost/", "nyx/site", "own", "isn&#39;t a public address"},
 		{"https://nyx.example.com/", "not a repo", "own", "a GitHub repo"},
@@ -239,8 +239,7 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal("not shipped, but on portfolios")
 	}
 
-	// up, no link to evilclub.org: the hourly check ships it anyway, with the repo's
-	// description as a fallback, and only its owner hears about the link
+	// up: the hourly check ships it, with the repo's description as a fallback
 	wd.setPage("/", `<title>Nyx</title><p>hello</p>`)
 	a.checkAll(ctx, time.Hour) // checked just now: skipped
 	if s, _ := a.db.site("nyx"); s.IsShipped() {
@@ -252,14 +251,8 @@ func TestLifecycle(t *testing.T) {
 	if !s.IsShipped() || s.State != "live" || s.Blurb() != "the repo says hi" {
 		t.Fatalf("after the fix: %+v", s)
 	}
-	if s.Linked || !s.Framable {
-		t.Fatalf("linked %v, framable %v", s.Linked, s.Framable)
-	}
-	if b := do(h, "GET", "/events/website/s/nyx", "nyx", nil).Body.String(); !strings.Contains(b, "No link to evilclub.org") {
-		t.Fatal("the owner should see the missing link, small")
-	}
-	if b := do(h, "GET", "/events/website/s/nyx", "bo", nil).Body.String(); strings.Contains(b, "No link to evilclub.org") {
-		t.Fatal("others shouldn't be told about the link")
+	if !s.Framable {
+		t.Fatal("no frame headers: framable")
 	}
 	shipped := s.Shipped
 	list := entries(t, h)
@@ -424,10 +417,6 @@ func TestStarterZip(t *testing.T) {
 			t.Errorf("zip lacks %s", f)
 		}
 	}
-	idx, _ := starterFS.ReadFile("starter/index.html")
-	if !strings.Contains(string(idx), "https://evilclub.org") {
-		t.Error("the starter must link back, or it never ships")
-	}
 }
 
 func TestDemo(t *testing.T) {
@@ -494,7 +483,7 @@ func TestMigrate(t *testing.T) {
 	defer db.db.Close()
 	nyx, _ := db.site("nyx")
 	bo, _ := db.site("bo")
-	if nyx.State != "live" || nyx.Problem != "" || nyx.Shipped.Unix() != 7 || nyx.Linked || !bo.Linked || bo.Shipped.Unix() != 6 {
+	if nyx.State != "live" || nyx.Problem != "" || nyx.Shipped.Unix() != 7 || bo.Shipped.Unix() != 6 {
 		t.Fatalf("after migrating: %+v / %+v", nyx, bo)
 	}
 	if _, err := openStore(path); err != nil { // and again: nothing to do

@@ -30,7 +30,6 @@ CREATE TABLE IF NOT EXISTS sites (
   shipped  INTEGER,                       -- first time it was live; NULL = not yet
   hidden   TEXT NOT NULL DEFAULT '',      -- '' | owner | admin
   at       INTEGER NOT NULL,              -- sent (or last sent again)
-  linked   INTEGER NOT NULL DEFAULT 0,    -- the page mentions evilclub.org
   framable INTEGER NOT NULL DEFAULT 0,    -- it lets other pages show it in a frame
   shot     INTEGER                        -- when its screenshot was taken; NULL = none yet
 );
@@ -68,7 +67,8 @@ func openStore(path string) (*store, error) {
 }
 
 // migrate brings a database from before the link to evilclub.org became optional: it gains
-// linked, framable and shot, and a site that was up without the link ships.
+// framable and shot, and a site that was up without the link ships. (Its old linked
+// column stays, unused.)
 func migrate(db *sql.DB) error {
 	has := map[string]bool{}
 	rows, err := db.Query(`SELECT name FROM pragma_table_info('sites')`)
@@ -81,14 +81,12 @@ func migrate(db *sql.DB) error {
 		has[n] = true
 	}
 	rows.Close()
-	if has["linked"] {
+	if has["framable"] {
 		return nil
 	}
 	for _, q := range []string{
-		`ALTER TABLE sites ADD COLUMN linked INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE sites ADD COLUMN framable INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE sites ADD COLUMN shot INTEGER`,
-		`UPDATE sites SET linked = 1 WHERE state = 'live'`,
 		`UPDATE sites SET state = 'live', problem = '', shipped = coalesce(shipped, checked) WHERE state = 'nolink'`,
 	} {
 		if _, err := db.Exec(q); err != nil {
@@ -106,7 +104,7 @@ type site struct {
 	Shipped                 time.Time // zero = not yet
 	Hidden                  string
 	At                      time.Time
-	Linked, Framable        bool
+	Framable                bool
 	Shot                    time.Time // zero = no screenshot yet
 	Picks                   []pick
 }
@@ -162,14 +160,14 @@ func (s site) DotKind() string {
 // ShotV changes when the screenshot does, so browsers fetch the new one.
 func (s site) ShotV() int64 { return s.Shot.Unix() }
 
-const siteCols = `handle, url, repo, host, note, title, about, state, problem, since, checked, shipped, hidden, at, linked, framable, shot`
+const siteCols = `handle, url, repo, host, note, title, about, state, problem, since, checked, shipped, hidden, at, framable, shot`
 
 func scanSite(row interface{ Scan(...any) error }) (site, error) {
 	var s site
 	var since, checked, at int64
 	var shipped, shot sql.NullInt64
 	err := row.Scan(&s.Handle, &s.URL, &s.Repo, &s.Host, &s.Note, &s.Title, &s.About, &s.State, &s.Problem,
-		&since, &checked, &shipped, &s.Hidden, &at, &s.Linked, &s.Framable, &shot)
+		&since, &checked, &shipped, &s.Hidden, &at, &s.Framable, &shot)
 	s.Since, s.Checked, s.At = time.Unix(since, 0), time.Unix(checked, 0), time.Unix(at, 0)
 	if shipped.Valid {
 		s.Shipped = time.Unix(shipped.Int64, 0)
@@ -260,16 +258,16 @@ func (s *store) save(x site, c check) error {
 	if c.State == "live" {
 		shipped = now
 	}
-	_, err := s.db.Exec(`INSERT INTO sites (`+siteCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, NULL)
+	_, err := s.db.Exec(`INSERT INTO sites (`+siteCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, NULL)
 		ON CONFLICT (handle) DO UPDATE SET
 		  shot = CASE WHEN sites.url = excluded.url THEN sites.shot ELSE NULL END,
-		  linked = excluded.linked, framable = excluded.framable,
+		  framable = excluded.framable,
 		  shipped = CASE WHEN sites.url = excluded.url THEN coalesce(sites.shipped, excluded.shipped) ELSE excluded.shipped END,
 		  since = CASE WHEN sites.state = excluded.state AND sites.url = excluded.url THEN sites.since ELSE excluded.since END,
 		  hidden = CASE WHEN sites.hidden = 'admin' THEN 'admin' WHEN sites.url = excluded.url THEN sites.hidden ELSE '' END,
 		  url = excluded.url, repo = excluded.repo, host = excluded.host, note = excluded.note, title = excluded.title,
 		  about = excluded.about, state = excluded.state, problem = excluded.problem, checked = excluded.checked, at = excluded.at`,
-		x.Handle, x.URL, x.Repo, x.Host, x.Note, c.Title, c.About, c.State, c.Problem, now, now, shipped, now, c.Linked, c.Framable)
+		x.Handle, x.URL, x.Repo, x.Host, x.Note, c.Title, c.About, c.State, c.Problem, now, now, shipped, now, c.Framable)
 	return err
 }
 
@@ -282,12 +280,11 @@ func (s *store) checked(handle, url string, c check) error {
 		  shipped = CASE WHEN ? = 'live' THEN coalesce(shipped, ?) ELSE shipped END,
 		  title = CASE WHEN ? = 'down' THEN title ELSE ? END,
 		  about = CASE WHEN ? = 'down' OR ? = '' THEN about ELSE ? END,
-		  linked = CASE WHEN ? = 'down' THEN linked ELSE ? END,
 		  framable = CASE WHEN ? = 'down' THEN framable ELSE ? END,
 		  state = ?, problem = ?, checked = ?
 		WHERE handle = ? AND url = ?`,
 		c.State, now, c.State, now, c.State, c.Title, c.State, c.About, c.About,
-		c.State, c.Linked, c.State, c.Framable, c.State, c.Problem, now, handle, url)
+		c.State, c.Framable, c.State, c.Problem, now, handle, url)
 	return err
 }
 
