@@ -6,5 +6,5 @@
 - [ ] Opens over https in a private window
 - [ ] Fits a phone screen, no sideways scrolling
 - [ ] Repo is public; README has the live address
-- [ ] Sent: https://evilclub.org/events/website/submit
+- [ ] Sent: https://evilclub.org/quests/website/submit
 - [ ] Address on your profile, for the ship-site sticker

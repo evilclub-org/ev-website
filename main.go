@@ -28,7 +28,7 @@ var staticFS embed.FS
 type app struct {
 	db    *store
 	ui    *ui.Site
-	base  string // /events/website
+	base  string // /quests/website
 	site  string // where site listens inside the network, http://site:8080
 	key   string // EVENT_KEY: proves to site that this is the website event
 	demo  bool   // DEMO=1: no Caddy in front; pick who you are with ?demo-as=
@@ -99,7 +99,7 @@ func newApp(dir string) (*app, error) {
 		shots:     make(chan [2]string, 64),
 	}
 	if a.base == "" {
-		a.base = "/events/website"
+		a.base = "/quests/website"
 	}
 	if a.key == "" {
 		log.Print("EVENT_KEY is not set: the gallery works, but picks can't reach site as awards. Add the event in site's admin → events and copy its key here.")

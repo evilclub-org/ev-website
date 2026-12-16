@@ -85,7 +85,7 @@ func newWorld(t *testing.T) (*app, *world) {
 	}))
 	t.Cleanup(club.Close)
 
-	t.Setenv("BASE_PATH", "/events/website")
+	t.Setenv("BASE_PATH", "/quests/website")
 	t.Setenv("EVENT_KEY", "ev_test")
 	a, err := newApp(t.TempDir())
 	if err != nil {
@@ -145,39 +145,39 @@ func entries(t *testing.T, h http.Handler) []entry {
 }
 
 func send(h http.Handler, as, live, repo, host string) *httptest.ResponseRecorder {
-	return do(h, "POST", "/events/website/submit", as, url.Values{"url": {live}, "repo": {repo}, "host": {host}, "note": {""}})
+	return do(h, "POST", "/quests/website/submit", as, url.Values{"url": {live}, "repo": {repo}, "host": {host}, "note": {""}})
 }
 
 func TestEmptyEvent(t *testing.T) {
 	a, _ := newWorld(t)
 	h := a.routes()
 	for path, code := range map[string]int{
-		"/events/website":                             301,
-		"/events/website/":                            200,
-		"/events/website/start":                       200,
-		"/events/website/about":                       200,
-		"/events/website/submit":                      303, // log in first
-		"/events/website/s/nobody":                    404,
-		"/events/website/starter/evil-website.zip":    200,
-		"/events/website/starter/self-host/Caddyfile": 200,
-		"/events/website/starter/self-host/.env":      404,
-		"/events/website/static/website.css":          200,
-		"/events/website/demo-login":                  404, // DEMO only
+		"/quests/website":                             301,
+		"/quests/website/":                            200,
+		"/quests/website/start":                       200,
+		"/quests/website/about":                       200,
+		"/quests/website/submit":                      303, // log in first
+		"/quests/website/s/nobody":                    404,
+		"/quests/website/starter/evil-website.zip":    200,
+		"/quests/website/starter/self-host/Caddyfile": 200,
+		"/quests/website/starter/self-host/.env":      404,
+		"/quests/website/static/website.css":          200,
+		"/quests/website/demo-login":                  404, // DEMO only
 	} {
 		if w := do(h, "GET", path, "", nil); w.Code != code {
 			t.Errorf("GET %s: %d, want %d", path, w.Code, code)
 		}
 	}
-	if w := do(h, "GET", "/events/website/starter/..%2fmain.go", "", nil); w.Code == 200 {
+	if w := do(h, "GET", "/quests/website/starter/..%2fmain.go", "", nil); w.Code == 200 {
 		t.Error("starter files: only the starter's own")
 	}
-	if w := do(h, "GET", "/events/website/submit", "nyx", nil); w.Code != 200 {
+	if w := do(h, "GET", "/quests/website/submit", "nyx", nil); w.Code != 200 {
 		t.Errorf("submit form for a member: %d", w.Code)
 	}
 	if len(entries(t, h)) != 0 {
 		t.Fatal("a new event has no entries")
 	}
-	if w := do(h, "GET", "/events/website/", "", nil); !strings.Contains(w.Body.String(), "No sites yet") {
+	if w := do(h, "GET", "/quests/website/", "", nil); !strings.Contains(w.Body.String(), "No sites yet") {
 		t.Error("the empty gallery should say so")
 	}
 }
@@ -229,10 +229,10 @@ func TestLifecycle(t *testing.T) {
 	if w := send(h, "nyx", "https://nyx.example.com/", "nyx/site", "own"); w.Code != 303 {
 		t.Fatalf("send: %d %s", w.Code, w.Body.String())
 	}
-	if w := do(h, "GET", "/events/website/s/nyx?done=sent", "nyx", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "404 Not Found") {
+	if w := do(h, "GET", "/quests/website/s/nyx?done=sent", "nyx", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "404 Not Found") {
 		t.Fatalf("owner's page: %d", w.Code)
 	}
-	if w := do(h, "GET", "/events/website/s/nyx", "bo", nil); w.Code != 404 {
+	if w := do(h, "GET", "/quests/website/s/nyx", "bo", nil); w.Code != 404 {
 		t.Fatalf("not shipped, someone else: %d", w.Code)
 	}
 	if len(entries(t, h)) != 0 {
@@ -256,16 +256,16 @@ func TestLifecycle(t *testing.T) {
 	}
 	shipped := s.Shipped
 	list := entries(t, h)
-	if len(list) != 1 || list[0].Handle != "nyx" || list[0].Title != "Nyx" || list[0].URL != "/events/website/s/nyx" {
+	if len(list) != 1 || list[0].Handle != "nyx" || list[0].Title != "Nyx" || list[0].URL != "/quests/website/s/nyx" {
 		t.Fatalf("entries: %+v", list)
 	}
-	if w := do(h, "GET", "/events/website/", "", nil); !strings.Contains(w.Body.String(), "nyx.example.com") {
+	if w := do(h, "GET", "/quests/website/", "", nil); !strings.Contains(w.Body.String(), "nyx.example.com") {
 		t.Fatal("shipped, but not in the gallery")
 	}
-	if b := do(h, "GET", "/events/website/", "nyx", nil).Body.String(); !strings.Contains(b, `href="/events/website/s/nyx"`) || !strings.Contains(b, ">my site<") || strings.Contains(b, "your site") {
+	if b := do(h, "GET", "/quests/website/", "nyx", nil).Body.String(); !strings.Contains(b, `href="/quests/website/s/nyx"`) || !strings.Contains(b, ">my site<") || strings.Contains(b, "your site") {
 		t.Fatal("the owner's gallery: a my-site tab, and no status box")
 	}
-	if b := do(h, "GET", "/events/website/", "bo", nil).Body.String(); !strings.Contains(b, ">send yours<") {
+	if b := do(h, "GET", "/quests/website/", "bo", nil).Body.String(); !strings.Contains(b, ">send yours<") {
 		t.Fatal("someone without a site gets send yours")
 	}
 
@@ -277,22 +277,22 @@ func TestLifecycle(t *testing.T) {
 	if s.State != "down" || s.Title != "Nyx" || !s.Shipped.Equal(shipped) || !strings.Contains(s.Problem, "500") {
 		t.Fatalf("down: %+v", s)
 	}
-	if w := do(h, "GET", "/events/website/", "", nil); !strings.Contains(w.Body.String(), "not answering") {
+	if w := do(h, "GET", "/quests/website/", "", nil); !strings.Contains(w.Body.String(), "not answering") {
 		t.Fatal("a down site should say so on its card")
 	}
 
 	// check again: owners and admins only, and not twice within 30 seconds
 	wd.setPage("/", goodPage)
 	wd.later(time.Minute)
-	if w := do(h, "POST", "/events/website/s/nyx/check", "bo", url.Values{}); w.Code != 403 {
+	if w := do(h, "POST", "/quests/website/s/nyx/check", "bo", url.Values{}); w.Code != 403 {
 		t.Fatalf("someone else's check: %d", w.Code)
 	}
-	do(h, "POST", "/events/website/s/nyx/check", "nyx", url.Values{})
+	do(h, "POST", "/quests/website/s/nyx/check", "nyx", url.Values{})
 	if s, _ = a.db.site("nyx"); s.State != "live" || s.Title != "Nyx & co" {
 		t.Fatalf("check again: %+v", s)
 	}
 	wd.setPage("/", "500")
-	do(h, "POST", "/events/website/s/nyx/check", "nyx", url.Values{})
+	do(h, "POST", "/quests/website/s/nyx/check", "nyx", url.Values{})
 	if s, _ = a.db.site("nyx"); s.State != "live" {
 		t.Fatal("checked twice within 30 seconds")
 	}
@@ -310,27 +310,27 @@ func TestHideRemovePick(t *testing.T) {
 	wd.setPage("/", goodPage)
 	send(h, "nyx", "https://nyx.example.com/", "nyx/site", "own")
 
-	if w := do(h, "POST", "/events/website/s/nyx/hide", "bo", url.Values{}); w.Code != 403 {
+	if w := do(h, "POST", "/quests/website/s/nyx/hide", "bo", url.Values{}); w.Code != 403 {
 		t.Fatalf("someone else hides: %d", w.Code)
 	}
-	do(h, "POST", "/events/website/s/nyx/hide", "root.admin", url.Values{})
-	if w := do(h, "POST", "/events/website/s/nyx/show", "nyx", url.Values{}); w.Code != 403 {
+	do(h, "POST", "/quests/website/s/nyx/hide", "root.admin", url.Values{})
+	if w := do(h, "POST", "/quests/website/s/nyx/show", "nyx", url.Values{}); w.Code != 403 {
 		t.Fatalf("owner undoes an admin's hiding: %d", w.Code)
 	}
 	if len(entries(t, h)) != 0 {
 		t.Fatal("hidden, but on portfolios")
 	}
-	if w := do(h, "GET", "/events/website/s/nyx", "bo", nil); w.Code != 404 {
+	if w := do(h, "GET", "/quests/website/s/nyx", "bo", nil); w.Code != 404 {
 		t.Fatalf("hidden, someone else: %d", w.Code)
 	}
-	do(h, "POST", "/events/website/s/nyx/show", "root.admin", url.Values{})
+	do(h, "POST", "/quests/website/s/nyx/show", "root.admin", url.Values{})
 
 	// picks: admins only, sent to site once, with the key
-	if w := do(h, "POST", "/events/website/s/nyx/pick", "bo", url.Values{"title": {"most evil"}}); w.Code != 403 {
+	if w := do(h, "POST", "/quests/website/s/nyx/pick", "bo", url.Values{"title": {"most evil"}}); w.Code != 403 {
 		t.Fatalf("member picks: %d", w.Code)
 	}
-	do(h, "POST", "/events/website/s/nyx/pick", "root.admin", url.Values{"title": {"most evil"}})
-	do(h, "POST", "/events/website/s/nyx/pick", "root.admin", url.Values{"title": {"most evil"}})
+	do(h, "POST", "/quests/website/s/nyx/pick", "root.admin", url.Values{"title": {"most evil"}})
+	do(h, "POST", "/quests/website/s/nyx/pick", "root.admin", url.Values{"title": {"most evil"}})
 	for range 2 { // the second round has nothing new
 		if err := a.reportPicks(); err != nil {
 			t.Fatal(err)
@@ -347,10 +347,10 @@ func TestHideRemovePick(t *testing.T) {
 	}
 
 	// remove: owner only
-	if w := do(h, "POST", "/events/website/s/nyx/remove", "root.admin", url.Values{}); w.Code != 403 {
+	if w := do(h, "POST", "/quests/website/s/nyx/remove", "root.admin", url.Values{}); w.Code != 403 {
 		t.Fatalf("admin removes: %d", w.Code)
 	}
-	do(h, "POST", "/events/website/s/nyx/remove", "nyx", url.Values{})
+	do(h, "POST", "/quests/website/s/nyx/remove", "nyx", url.Values{})
 	if s, _ := a.db.site("nyx"); s != nil {
 		t.Fatal("removed, but still there")
 	}
@@ -423,13 +423,13 @@ func TestDemo(t *testing.T) {
 	t.Setenv("DEMO", "1")
 	a, _ := newWorld(t)
 	h := a.routes()
-	if w := do(h, "POST", "/events/website/s/x/pick", "eve.admin", url.Values{}); w.Code != 404 {
+	if w := do(h, "POST", "/quests/website/s/x/pick", "eve.admin", url.Values{}); w.Code != 404 {
 		t.Fatalf("forged headers in the demo: %d", w.Code)
 	}
-	if w := do(h, "GET", "/events/website/submit", "", nil); w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/events/website/demo-login") {
+	if w := do(h, "GET", "/quests/website/submit", "", nil); w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/quests/website/demo-login") {
 		t.Fatalf("demo login: %d %s", w.Code, w.Header().Get("Location"))
 	}
-	if w := do(h, "GET", "/events/website/demo-login?next=/events/website/submit", "", nil); w.Code != 200 {
+	if w := do(h, "GET", "/quests/website/demo-login?next=/quests/website/submit", "", nil); w.Code != 200 {
 		t.Fatalf("demo login page: %d", w.Code)
 	}
 }

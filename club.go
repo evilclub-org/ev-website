@@ -129,7 +129,7 @@ func (a *app) ask(path string, body, out any) error {
 
 // entries is what site shows on members' portfolios: their shipped site, with any picks.
 //
-//	GET /_event/entries → [{"handle": "nyx", "title": "nyx's corner", "note": "shipped · most evil", "url": "/events/website/s/nyx"}]
+//	GET /_event/entries → [{"handle": "nyx", "title": "nyx's corner", "note": "shipped · most evil", "url": "/quests/website/s/nyx"}]
 func (a *app) entries(w http.ResponseWriter, r *http.Request) {
 	list, err := a.db.gallery("", false)
 	if err != nil {

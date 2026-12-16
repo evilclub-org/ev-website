@@ -53,7 +53,7 @@ func public(ip netip.Addr) bool {
 		!netip.MustParsePrefix("100.64.0.0/10").Contains(ip) && !netip.MustParsePrefix("fc00::/7").Contains(ip)
 }
 
-const userAgent = "evilclub.org website event (checks members' sites; https://evilclub.org/events/website/about)"
+const userAgent = "evilclub.org website event (checks members' sites; https://evilclub.org/quests/website/about)"
 
 // check is one look at a site.
 type check struct {

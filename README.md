@@ -1,6 +1,6 @@
 # ev-website
 
-The evil club's winter-break event at `evilclub.org/events/website/`: every member builds and
+The evil club's website quest at `evilclub.org/quests/website/`, always open: every member builds and
 ships their own personal website. Open-ended, no ranking. Built on the
 [kit](https://github.com/evilclub-org/kit), like every club app.
 
@@ -22,10 +22,10 @@ kept, its owner sees what's wrong, and the hourly check ships it once it loads.
 ## Try it
 
 ```bash
-DEMO=1 BASE_PATH=/events/website DATA_DIR=$(mktemp -d) PORT=8099 go run .
+DEMO=1 BASE_PATH=/quests/website DATA_DIR=$(mktemp -d) PORT=8099 go run .
 ```
 
-Open <http://localhost:8099/events/website/>. With `DEMO=1` the login link lets you pick a
+Open <http://localhost:8099/quests/website/>. With `DEMO=1` the login link lets you pick a
 handle (and admin); it starts empty. Checks are real: they fetch the address you send and ask
 GitHub about the repo.
 
@@ -40,7 +40,7 @@ all in-process; data goes to temp folders.
 
 | env | default | what |
 |---|---|---|
-| `BASE_PATH` | `/events/website` | where Caddy routes the event |
+| `BASE_PATH` | `/quests/website` | where Caddy routes the event |
 | `DATA_DIR` | `data` (`/data` in the image) | where `website.db` lives |
 | `PORT` | `8080` | |
 | `EVENT_KEY` | — | from site's admin → events, shown once. Without it picks stay here |

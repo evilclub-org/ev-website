@@ -110,7 +110,7 @@ func TestScreenshot(t *testing.T) {
 	a.shotURL = chrome.URL
 
 	send(h, "nyx", "https://nyx.example.com/", "nyx/site", "own")
-	if w := do(h, "GET", "/events/website/s/nyx/shot.jpg", "", nil); w.Code != 404 {
+	if w := do(h, "GET", "/quests/website/s/nyx/shot.jpg", "", nil); w.Code != 404 {
 		t.Fatalf("no screenshot yet: %d", w.Code)
 	}
 	select {
@@ -122,11 +122,11 @@ func TestScreenshot(t *testing.T) {
 	if navigated != "https://nyx.example.com/" {
 		t.Fatalf("chrome went to %q", navigated)
 	}
-	w := do(h, "GET", "/events/website/s/nyx/shot.jpg", "", nil)
+	w := do(h, "GET", "/quests/website/s/nyx/shot.jpg", "", nil)
 	if w.Code != 200 || !bytes.Equal(w.Body.Bytes(), picture) || w.Header().Get("Content-Type") != "image/jpeg" {
 		t.Fatalf("shot: %d, %d bytes", w.Code, w.Body.Len())
 	}
-	if b := do(h, "GET", "/events/website/", "", nil).Body.String(); !strings.Contains(b, "/s/nyx/shot.jpg?v=") || !strings.Contains(b, "▶ live") {
+	if b := do(h, "GET", "/quests/website/", "", nil).Body.String(); !strings.Contains(b, "/s/nyx/shot.jpg?v=") || !strings.Contains(b, "▶ live") {
 		t.Fatal("the card should show the screenshot, and a live peek for a framable site")
 	}
 
@@ -140,10 +140,10 @@ func TestScreenshot(t *testing.T) {
 
 	// a new address drops the old picture; removing the site deletes it
 	send(h, "nyx", "https://nyx.example.com/other/", "nyx/site", "own")
-	if w := do(h, "GET", "/events/website/s/nyx/shot.jpg", "nyx", nil); w.Code != 404 {
+	if w := do(h, "GET", "/quests/website/s/nyx/shot.jpg", "nyx", nil); w.Code != 404 {
 		t.Fatalf("old picture for a new address: %d", w.Code)
 	}
-	do(h, "POST", "/events/website/s/nyx/remove", "nyx", url.Values{})
+	do(h, "POST", "/quests/website/s/nyx/remove", "nyx", url.Values{})
 	if _, err := os.Stat(a.shotPath("nyx")); !os.IsNotExist(err) {
 		t.Fatalf("removed site's picture: %v", err)
 	}
