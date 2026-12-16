@@ -17,9 +17,7 @@
 
 {{if $.Data.Mine}}
 <h2>yours</h2>
-{{if .IsShipped}}
-<p>Put <code>{{.URL}}</code> on <a href="/me/profile">your profile</a> and join <a href="/events#website">the quest</a> for a sticker.</p>
-{{end}}
+{{if .IsShipped}}<p>Quest done. Your sticker shows on <a href="/members/{{.Handle}}">your portfolio</a> within the hour.</p>{{end}}
 <div class="k-actions">
   <a class="k-btn" href="{{href "/submit"}}">change it</a>
   {{if .Hidden}}{{if or $.Data.Me.IsAdmin (eq .Hidden "owner")}}<form method="post" action="{{href "/s/"}}{{.Handle}}/show"><button class="k-btn">show in gallery</button></form>{{end}}
